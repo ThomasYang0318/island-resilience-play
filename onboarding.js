@@ -4,10 +4,10 @@
   // This guide has no engine, network or storage dependency. Opening, skipping
   // and replaying it can never spend resources or reset an ongoing match.
   const lessons = Object.freeze([
-    Object.freeze({ title: '先擲骰，再做決定', text: '每輪由先手擲骰一次。三國都獲得補給，再查看本輪事件，決定資源怎麼用。', note: '單人由電腦操作另外兩國；輪到電腦先手時，它會擲骰。', scene: 'dice' }),
-    Object.freeze({ title: '報價，也能改價', text: '資源不夠時，向另一國報價。對方可以接受、拒絕或改價；同意後才交換。', note: '公平不一定是 1 換 1。本輪先成交，再到對方國家完成項目，雙方各 +1 繁榮。', scene: 'trade' }),
-    Object.freeze({ title: '點牌，再點位置', text: '先點行動牌，再點版圖上亮起的位置，確認後才扣資源。每國每輪一張牌，完成項目獲得 2 繁榮。', note: '手機橫放，用點按操作；電腦用滑鼠。完成後按「結束回合」。', scene: 'place' }),
-    Object.freeze({ title: '先守住服務，再比分數', text: '每輪結算，任何共同服務降到 0，三國都輸。六輪後三項都至少 2，才由繁榮最高的國家獲勝，可並列。', note: '不要只顧自己。民生、通訊與信任，需要三國一起維持。', scene: 'countries' })
+    Object.freeze({ title: '擲骰，就會補給和抽牌', text: '每輪先手點中央骰子，三國一起獲得補給、各抽 1 張牌，再依事件準備本輪行動。', note: '起手 3 張，手牌最多 7 張。電腦先手會自動擲骰；輪到你時，從下方手牌選擇。', scene: 'dice' }),
+    Object.freeze({ title: '手上有什麼，就能做什麼', text: '點手牌放大，查看效果與成本。選版圖亮起的位置，確認後才扣資源；出牌後會自動交棒。', note: '每國每輪最多出 1 張。沒有合適的牌，可以先交換資源或略過回合；未出的牌留在手上。', scene: 'place' }),
+    Object.freeze({ title: '自己報價，對方決定', text: '每回合可選擇提出 1 次交換：設定交出與想要的資源、數量。對方只能接受或拒絕，雙方同意後才交換；拒絕不扣資源。', note: '看不到對方庫存和手牌。公平不一定是 1 換 1；條件要清楚，雙方也都有拒絕的權利。', scene: 'trade' }),
+    Object.freeze({ title: '一起守住，再比分數', text: '三國共用民生、通訊與信任。每輪事件結算，任何一項降到 0，三國都輸；六輪後都至少 2，繁榮最高者獲勝。', note: '完成項目獲得 2 繁榮。本輪先成交，再到交易對象的國家完成項目，雙方各加 1 分。', scene: 'countries' })
   ]);
 
   function mount({ h, onExit, returnLabel = '開始遊玩', liveRoom = false }) {
@@ -33,14 +33,14 @@
       if (kind === 'countries') return h('div', { class: 'onboarding-scene onboarding-countries', 'aria-label': '三個國家，各自發展，也共享服務' },
         label('海港國', 'country own'), label('工業國', 'country'), label('商業國', 'country'),
         h('span', { class: 'onboarding-shared' }, '共享民生、通訊與信任'));
-      if (kind === 'dice') return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '擲骰、查看事件、決定行動' },
+      if (kind === 'dice') return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '中央擲骰，獲得補給並從牌庫抽一張到手牌' },
         h('span', { class: 'onboarding-die', 'aria-hidden': 'true' }, [0, 2, 4, 6, 8].map(n => h('i', { class: 'pip pip-' + n }))),
-        label('查看事件'), label('決定行動'));
-      if (kind === 'trade') return h('div', { class: 'onboarding-scene onboarding-trade', 'aria-label': '交易示例：交出二物資，取得一技術，比例可以議價' },
+        h('span', { class: 'onboarding-deck' }, label('牌庫', 'mini-card')), label('抽 1 張', 'mini-card'), h('small', { class: 'onboarding-shared' }, '補給、抽牌後，再選行動'));
+      if (kind === 'trade') return h('div', { class: 'onboarding-scene onboarding-trade', 'aria-label': '交易示例：提出二物資換一技術，對方接受或拒絕' },
         label('交出 2 物資'), h('span', { class: 'onboarding-exchange', 'aria-hidden': 'true' }, '⇄'), label('取得 1 技術'),
-        h('small', {}, '示例價格，可重新議價'));
-      return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '選牌、選位置、確認放置' },
-        label('1 選牌', 'mini-card'), label('2 選位置', 'mini-location'), label('3 確認'));
+        h('small', {}, '對方接受 / 拒絕；不公開庫存'));
+      return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '點手牌看成本與效果，選位置，確認出牌後自動交棒' },
+        h('span', { class: 'onboarding-example-card' }, h('strong', {}, '配送'), h('span', { class: 'onboarding-example-art', 'aria-hidden': 'true' }, '▧'), h('span', {}, '民生 +2'), h('small', {}, '物資 2・預算 2')), h('span', { class: 'onboarding-card-steps' }, label('點牌看詳情'), label('選位置', 'mini-location'), label('出牌並交棒')));
     }
     function draw() {
       const lesson = lessons[index];

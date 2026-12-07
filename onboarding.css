@@ -50,3 +50,31 @@
   .onboarding-scene { min-height:120px; }
   .onboarding-copy p { font-size:1rem; }
 }
+/* v4: teach the same portrait card proportions used at the table. */
+.onboarding-scene { position:relative; }
+.onboarding-deck { position:relative; display:inline-flex; margin:0 5px; }
+.onboarding-deck::before,.onboarding-deck::after { content:''; position:absolute; inset:0; border:1px solid #80939c; border-radius:6px; background:#c7d7db; transform:translate(-3px,-3px); }
+.onboarding-deck::before { transform:translate(-6px,-6px); }
+.onboarding-deck .mini-card { position:relative; z-index:1; aspect-ratio:63/88; width:50px; display:grid; place-items:center; padding:4px; background:#537b8b; color:#fff; }
+.onboarding-example-card { width:87px; aspect-ratio:63/88; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:7px; border:1px solid #8c967d; border-radius:6px; background:#f5f2df; box-shadow:0 3px 0 #bbc3b4; font-size:.875rem; box-sizing:border-box; }
+.onboarding-example-card small { font-size:.7rem; white-space:nowrap; }
+.onboarding-example-art { color:#6b8474; display:grid; place-items:center; width:100%; flex:1; font-size:2.2rem; }
+.onboarding-card-steps { display:flex; flex-direction:column; gap:6px; }
+.onboarding-card-steps .onboarding-token { padding:6px; font-size:.8rem; }
+.modal:has(> .onboarding-surface) > h2 { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.modal:has(> .onboarding-surface) > .inline-actions { display:none; }
+@media (max-width:600px) and (orientation:portrait) {
+  body .modal-backdrop .modal:has(> .onboarding-surface) { padding:0; width:min(440px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:hidden; }
+  .modal > .onboarding-surface { width:100%; max-height:calc(100dvh - 20px); box-sizing:border-box; margin:0; border:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden; }
+  .onboarding-body { overflow-y:auto; overscroll-behavior:contain; align-items:start; }
+  .onboarding-actions { padding-top:6px; background:var(--guide-paper); }
+  .onboarding-scene { min-height:110px; padding:10px 8px; }
+  .onboarding-copy h2 { font-size:1.25rem; }
+  .onboarding-copy p { line-height:1.55; }
+}
+@media (orientation:portrait) and (max-height:680px) {
+  .onboarding-body { gap:10px; }
+  .onboarding-scene { min-height:96px; }
+  .onboarding-example-card { width:75px; }
+  .onboarding-copy .onboarding-note { margin-top:7px; }
+}

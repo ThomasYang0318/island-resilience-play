@@ -27,13 +27,6 @@ body.board-mode .site-header { display: none; }
 }
 @media print { .table-controls,.sound-panel,.orientation-note { display: none !important; } body.board-mode { padding-top: 0; } }
 
-.landscape-guard { position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)); background:#234f60; color:#fff; text-align:center; overflow:auto; }
-.landscape-guard[hidden] { display:none !important; }
-.landscape-guard h2 { color:#fff; font-size:26px; margin:12px 0; }
-.landscape-guard p { font-size:18px; line-height:1.6; margin:6px 0; }
-.landscape-guard .rotate-help { font-size:14px; color:#dbe6e5; }
-.landscape-guard .rotate-phone { font-size:74px; line-height:1; color:#e8d4aa; }
-
 /* A compact two-channel mixer; nothing extra remains over the board. */
 .sound-panel { width:min(520px,calc(100vw - 64px)); }
 .sound-heading { margin-bottom:8px; }
@@ -59,3 +52,6 @@ body.board-mode .site-header { display: none; }
   .sound-channels { gap:12px; }
   .sound-foot { align-items:flex-start; }
 }
+
+/* The current phone table is portrait-first. */
+body.board-mode .orientation-note { display:none !important; }

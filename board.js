@@ -17,6 +17,7 @@
       h('div', {class:'v3-sea-lanes', 'aria-hidden':true}, h('i', {class:'v3-sea-lane'}), h('i', {class:'v3-sea-lane'})),
       ['civil','engineer','partner'].map((id, index) => h('div', {class:'v3-island', 'data-country':id, 'aria-hidden':true},
         h('div', {class:'v3-island-ground'}, h('i', {class:'v3-island-field'}), h('i', {class:'v3-island-forest'})),
+        h('img', {class:'v4-country-scenery', src:'./assets/country-' + id + '.svg', alt:'', draggable:false, style:'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;'}),
         h('span', {class:'v3-country-label'}, ['海港國','工業國','商業國'][index]))));
   }
   root.ISLAND_BOARD = {create,createV3};

@@ -1,7 +1,9 @@
-# 島嶼韌性 v3.0.0
+# 島嶼韌性 v4.0.0
 
-[直接遊玩](https://thomasyang0318.github.io/island-resilience-play/)
+直屏優先的三國策略卡牌桌遊。
 
-三國合作與公平交易教學桌遊。單人直接開局，六輪骰子事件、個人繁榮、跨國建設，可跳過教學與原創背景音樂。手機請橫放。
+遊玩：https://thomasyang0318.github.io/island-resilience-play/
 
-本repo僅含公開靜態發布檔；連線API使用既有Sites服務。遊戲情境、機率和分數為原創模擬，不代表真實國家或風險。
+起手 3 張，每輪擲骰抽牌；可選一次資源提案，再出牌自動交棒。對手庫存與手牌不公開。單人規則式 AI 不使用付費 API；連線服務由獨立後端維護。
+
+照片授權：Pexels，作者 Tom Fisk、Anastasia Shuraeva、Nothing Ahead、KATRIN BOLOVTSOVA、Eugene Shirokov。照片為卡牌助記，不代表真實國家或攝影者背書。

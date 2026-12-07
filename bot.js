@@ -27,7 +27,7 @@
 
   // Scores are private planning preferences, never additional game effects.
   function projectValue(s, project) {
-    if (s.used.includes(project.id) && project.id !== 'build') return -Infinity;
+    if (!s.cardMode && s.used.includes(project.id) && project.id !== 'build') return -Infinity;
     const losses = E.shock(s);
     if (s.competitive) {
       const safe = s.metrics.every((v,i) => v-losses[i] >= 2);
@@ -157,11 +157,48 @@
     if(project.id==='build') value += 1/(1+s.holdings[i][r.specialty]);
     return value;
   }
+  // Card-game AI receives exactly the same private projection as a human.
+  // It never simulates acceptance using another country's inventory or hand.
+  function chooseCards(full, actor, humans) {
+    const s=E.viewFor(full,actor), i=indexOf(actor), own=s.holdings[i];
+    if(s.pending) {
+      const o=s.pending;
+      if(o.to!==actor || humans.includes(actor)) return wait('awaiting-other');
+      if(own[o.wantKey]<o.wantQty) return {type:'decline',offerId:o.id};
+      const after={...own,[o.wantKey]:own[o.wantKey]-o.wantQty,[o.giveKey]:own[o.giveKey]+o.giveQty};
+      const projected={...s,pending:null,holdings:s.holdings.map((v,j)=>j===i?after:v)};
+      const clear={...s,pending:null};
+      const unlock=bestAvailable(projected,actor)-bestAvailable(clear,actor);
+      return {type: o.wantQty<=o.giveQty*2 && (inventoryValue(after)>=inventoryValue(own)-0.15 || unlock>1) ? 'accept':'decline',offerId:o.id};
+    }
+    if(E.currentActor(s)!==actor) return wait('not-your-turn');
+    if(!s.rolled) return {type:'roll'};
+    const choices=E.projects(s).filter(p=>s.hands[i].includes(p.id));
+    let best=null;
+    for(const p of choices) {
+      const zone=E.ZONES.filter(z=>!E.placementReason(s,actor,p.id,z.id,s.round)).sort((a,b)=>zoneValue(s,actor,b,p)-zoneValue(s,actor,a,p))[0];
+      if(zone) { const score=projectValue(s,p)+zoneValue(s,actor,zone,p); if(!best||score>best.score) best={score,action:{type:'project',projectId:p.id,zoneId:zone.id}}; }
+    }
+    if(s.tradeAttempts[i]<1) {
+      for(const p of choices.slice().sort((a,b)=>projectValue(s,b)-projectValue(s,a))) {
+        if(projectValue(s,p)<=(best?.score||0)+0.3) continue;
+        const missing=KEYS.filter(k=>(p.cost[k]||0)>own[k]);
+        if(missing.length!==1) continue;
+        const wantKey=missing[0], wantQty=p.cost[wantKey]-own[wantKey];
+        const giveKey=KEYS.filter(k=>k!==wantKey && own[k]-(p.cost[k]||0)>=wantQty).sort((a,b)=>own[b]-own[a])[0];
+        if(!giveKey) continue;
+        const to=E.ROLES.find(r=>r.id!==actor && r.specialty===wantKey)||E.ROLES.find(r=>r.id!==actor);
+        return {type:'offer',to:to.id,give:{key:giveKey,qty:wantQty},want:{key:wantKey,qty:wantQty}};
+      }
+    }
+    return best ? best.action : {type:'endTurn'};
+  }
   function choose(s, actor, options) {
     const humans = Array.isArray(options && options.humanRoles) ? options.humanRoles : [];
     if (indexOf(actor) < 0) return wait('unknown-role');
     if (humans.includes(actor)) return wait('human-controlled');
     if (s && s.phase === 'finished') return wait('game-finished');
+    if(s?.cardMode) return chooseCards(s,actor,humans);
     if (!validState(s)) return wait('invalid-state');
 
     if (s.pending) {

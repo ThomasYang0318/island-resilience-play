@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const VERSION = '3.0.0';
+  const VERSION = '4.0.0';
   const RESOURCES = { m: '物資', t: '技術', b: '預算' };
   const ROLES = [
     { id: 'civil', name: '海港國', short: '物', specialty: 'm', resources: { m: 6, t: 1, b: 1 }, description: '掌握物資，讓基本需求獲得照顧。' },
@@ -9,6 +9,8 @@
   ];
   const METRICS = ['民生', '通訊', '信任'];
   const SCENARIOS = {
+    cards: {name:'一般',code:'CARDS-06',competitive:true,cards:true,rounds:6},
+    cardsHard: {name:'挑戰',code:'CARDS-HARD-06',competitive:true,cards:true,rounds:6},
     competition: { name: '一般', code: 'TRADE-06', competitive: true, rounds: 6 },
     competitionHard: { name: '挑戰', code: 'TRADE-HARD-06', competitive: true, rounds: 6 },
     classroom: { name: '課堂劇本', code: 'CLASS-01', shocks: [[3, 0, 1], [0, 3, 2], [2, 2, 2]] },
@@ -47,13 +49,39 @@
     requireThat(Object.hasOwn(SCENARIOS, scenario), '請選擇有效劇本。');
     const state = { version: VERSION, scenario, phase: 'playing', round: 0, activeRole: 0, turnsDone: [false, false, false], placements: [], holdings: ROLES.map(r => copy(r.resources)), metrics: [4, 4, 4], acted: [false, false, false], used: [], pending: null, offerCount: 0, tradeCount: 0, currentProtection: false, nextProtection: false, interrupted: false, log: [], rounds: [], notes: ['', '', ''], preAnswers: null, postAnswers: null, reflection: '' };
     if (SCENARIOS[scenario].competitive) Object.assign(state, { competitive:true, rolled:false, dice:null, event:null, scores:[0,0,0], partnerships:[], buildings:[], collapsed:false, notes:Array(6).fill(''), holdings:ROLES.map(r => ({m:2,t:2,b:2,[r.specialty]:5})) });
+    if (SCENARIOS[scenario].cards) {
+      state.cardMode = true; state.hands = [[],[],[]]; state.discard = [];
+      state.deck = shuffle(Array.from({length:9},()=>projects(state).map(p=>p.id)).flat());
+      for (let deal=0;deal<3;deal++) for(let i=0;i<3;i++) state.hands[i].push(state.deck.pop());
+      state.tradeAttempts = [0,0,0];
+    }
     return state;
   }
   function currentActor(s) {
     if (!s || s.phase !== 'playing' || !Number.isInteger(s.activeRole) || !ROLES[s.activeRole] || s.turnsDone[s.activeRole]) return null;
     return ROLES[s.activeRole].id;
   }
-  function validateTrade(s, o) {
+  function shuffle(cards) {
+    const result=cards.slice();
+    for(let i=result.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
+    return result;
+  }
+  function drawCard(s,i) {
+    if (s.hands[i].length >= 7) return;
+    if (!s.deck.length) { s.deck=shuffle(s.discard); s.discard=[]; }
+    if (s.deck.length) s.hands[i].push(s.deck.pop());
+  }
+  function viewFor(s,actor) {
+    if (!s) return s;
+    const n=copy(s), i=roleIndex(actor);
+    n.holdings=n.holdings.map((stock,j)=>j===i?stock:null);
+    if(n.hands) n.hands=n.hands.map((hand,j)=>j===i?hand:null);
+    n.rounds=n.rounds.map(({holdings,...round})=>round);
+    if(n.deck) { n.deckCount=n.deck.length; delete n.deck; }
+    if(n.discard) { n.discardCount=n.discard.length; delete n.discard; }
+    return n;
+  }
+  function validateTrade(s, o, completing = true) {
     requireThat(o && typeof o === 'object', '交換內容不完整。');
     const from = roleIndex(o.from), to = roleIndex(o.to);
     requireThat(from !== to, '請選擇另一位角色交易。');
@@ -61,13 +89,14 @@
     requireThat(o.giveKey !== o.wantKey, '請交換不同種類的資源。');
     requireThat(Number.isInteger(o.giveQty) && o.giveQty >= 1 && o.giveQty <= 4 && Number.isInteger(o.wantQty) && o.wantQty >= 1 && o.wantQty <= 4, '每一方請提出 1–4 單位的整數資源。');
     requireThat(s.holdings[from][o.giveKey] >= o.giveQty, ROLES[from].name + '沒有足夠的' + RESOURCES[o.giveKey] + '。');
-    requireThat(s.holdings[to][o.wantKey] >= o.wantQty, ROLES[to].name + '沒有足夠的' + RESOURCES[o.wantKey] + '。');
+    if (completing || !s.cardMode) requireThat(s.holdings[to]?.[o.wantKey] >= o.wantQty, s.cardMode ? '目前無法完成這筆交換。' : ROLES[to].name + '沒有足夠的' + RESOURCES[o.wantKey] + '。');
     return { from, to };
   }
   function offer(s, o) {
-    playing(s); requireThat(!s.competitive || s.rolled, '請先擲骰，確認本輪補給與事件。'); requireThat(currentActor(s) !== null, '所有角色已完成回合，請結算本輪。'); requireThat(!s.pending, '請先處理桌上的提案。'); validateTrade(s, o);
+    playing(s); requireThat(!s.competitive || s.rolled, '請先擲骰，確認本輪補給與事件。'); requireThat(currentActor(s) !== null, '所有角色已完成回合，請結算本輪。'); requireThat(!s.pending, '請先處理桌上的提案。'); validateTrade(s, o, false);
+    if(s.cardMode) { requireThat(currentActor(s) === o.from, '尚未輪到你。'); requireThat(s.tradeAttempts[roleIndex(o.from)] < 1, '本回合已提出過交易，請選牌或略過。'); }
     requireThat(s.offerCount < 150, '本局提案已達上限，請完成本輪或重新開局。');
-    const n = copy(s); n.offerCount += 1;
+    const n = copy(s); n.offerCount += 1; if(n.cardMode) n.tradeAttempts[roleIndex(o.from)] += 1;
     n.pending = { from: o.from, to: o.to, giveKey: o.giveKey, giveQty: o.giveQty, wantKey: o.wantKey, wantQty: o.wantQty, id: n.offerCount };
     addLog(n, 'offer', ROLES[roleIndex(o.from)].name + '提出交換，等待' + ROLES[roleIndex(o.to)].name + '回應。');
     return n;
@@ -89,9 +118,10 @@
   function projectReason(s, actor, id) {
     try { playing(s); const i = roleIndex(actor); const p = projects(s).find(x => x.id === id); requireThat(p, '找不到專案。');
       requireThat(!s.competitive || s.rolled, '先擲骰');
+      requireThat(!s.cardMode || s.hands[i]?.includes(id), '手上沒有這張牌');
       requireThat(!(id === 'build' && s.buildings.filter(b => b.actor === actor).length >= 2), '最多建設 2 處');
       requireThat(!s.pending, '請先處理交換提案'); requireThat(!s.turnsDone[i], '此角色已結束本輪回合'); requireThat(!s.acted[i], '此角色本輪已執行專案');
-      requireThat(id === 'build' || !s.used.includes(id), '全組本輪已執行此專案'); requireThat(!(id === 'cooperate' && s.round === totalRounds(s)-1), '末輪沒有下一輪，無法啟動此協定');
+      requireThat(s.cardMode || id === 'build' || !s.used.includes(id), '全組本輪已執行此專案'); requireThat(!(id === 'cooperate' && s.round === totalRounds(s)-1), '末輪沒有下一輪，無法啟動此協定');
       for (const [k, value] of Object.entries(p.cost)) requireThat(s.holdings[i][k] >= value, '還缺 ' + Math.max(0, value - s.holdings[i][k]) + ' ' + RESOURCES[k]);
       return '';
     } catch (e) { return e.message; }
@@ -103,6 +133,7 @@
     const p = projects(s).find(x => x.id === id), i = roleIndex(actor), n = copy(s);
     for (const [k, v] of Object.entries(p.cost)) n.holdings[i][k] -= v;
     n.acted[i] = true; n.used.push(id);
+    if(n.cardMode) { n.hands[i].splice(n.hands[i].indexOf(id),1); n.discard.push(id); }
     if (id === 'cooperate') n.nextProtection = true;
     else if (id !== 'build') n.metrics[p.metric] = Math.min(6, n.metrics[p.metric] + p.amount);
     if (n.competitive) n.scores[i] += 2;
@@ -135,7 +166,7 @@
       }
     }
     addLog(n, 'placement', ROLES[roleIndex(actor)].name + '將行動卡放在「' + zone.name + '」。');
-    return n;
+    return n.cardMode ? endTurn(n,actor,expectedRound) : n;
   }
   function endTurn(s, actor, expectedRound) {
     playing(s, expectedRound); requireThat(!s.competitive || s.rolled, '請先擲骰。'); const i = roleIndex(actor);
@@ -149,7 +180,7 @@
     addLog(n, 'turn', ROLES[i].name + (n.acted[i] ? '完成本輪行動。' : '保留資源，略過本輪專案。'));
     return n;
   }
-  function shock(s) { return (s.competitive ? (s.event === null ? [0,0,0] : EVENTS[s.event].losses.map((v,i) => v + (s.scenario === 'competitionHard' && i === EVENTS[s.event].losses.indexOf(Math.max(...EVENTS[s.event].losses)) ? 1 : 0))) : SCENARIOS[s.scenario].shocks[s.round]).map(v => Math.max(0, v - (s.currentProtection ? 1 : 0))); }
+  function shock(s) { return (s.competitive ? (s.event === null ? [0,0,0] : EVENTS[s.event].losses.map((v,i) => v + (['competitionHard','cardsHard'].includes(s.scenario) && i === EVENTS[s.event].losses.indexOf(Math.max(...EVENTS[s.event].losses)) ? 1 : 0))) : SCENARIOS[s.scenario].shocks[s.round]).map(v => Math.max(0, v - (s.currentProtection ? 1 : 0))); }
   function settle(s, expectedRound) {
     playing(s, expectedRound); requireThat(!s.pending, '還有待回應的交換提案。');
     requireThat(s.turnsDone.every(done => done === true), '請讓三個角色完成回合，再結算本輪。');
@@ -163,6 +194,7 @@
     n.round += 1; n.currentProtection = n.nextProtection; n.nextProtection = false;
     if (!n.competitive) ROLES.forEach((r, i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; });
     else { n.rolled = false; n.dice = null; n.event = null; n.partnerships = []; }
+    if(n.cardMode) n.tradeAttempts=[0,0,0];
     n.acted = [false, false, false]; n.used = []; n.turnsDone = [false, false, false]; n.activeRole = n.round % ROLES.length;
     if (!n.competitive) addLog(n, 'income', '各角色本職資源補給 +' + (n.currentProtection ? 3 : 2) + (n.currentProtection ? '，跨境協定使本輪每項衝擊減 1。' : '。'));
     return n;
@@ -178,6 +210,7 @@
     const face = faceSource(); requireThat(Number.isInteger(face) && face >= 1 && face <= 6, '骰子結果無效。');
     const n = copy(s), key = ['m','m','t','t','b','b'][face-1]; n.dice = face; n.event = face-1; n.rolled = true;
     ROLES.forEach((r,i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; n.holdings[i][key] += 1; });
+    if(n.cardMode) ROLES.forEach((r,i)=>drawCard(n,i));
     n.buildings.forEach(b => { n.holdings[roleIndex(b.actor)][b.resource] += 1; });
     addLog(n,'dice','擲出 '+face+'：'+EVENTS[face-1].name+'。各國本職補給 +'+(n.currentProtection?3:2)+'、'+RESOURCES[key]+' +1；既有建設收取產出。');
     return n;
@@ -191,7 +224,7 @@
     }
     return {reached, title:reached ? (s.interrupted ? '服務恢復，合作仍有下一步' : '共同守住了基本服務') : '還有需求，等待下一個方案', interrupted:s.interrupted};
   }
-  const api = { VERSION, BUILD, ZONE_OWNERS, EVENTS, projects, totalRounds, roll, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
+  const api = { VERSION, viewFor, BUILD, ZONE_OWNERS, EVENTS, projects, totalRounds, roll, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ISLAND_ENGINE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

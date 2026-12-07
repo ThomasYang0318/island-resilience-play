@@ -1,0 +1,180 @@
+/* v4 — a printed sea board above a player's private card rack.
+   Phone portrait is the primary composition. No orientation gate. */
+body.board-mode:has(.v3-surface) { padding:0; overflow:hidden; background:#315f70; }
+body.board-mode:has(.v3-surface) #main,
+body.board-mode:has(.v3-surface) #main > .shell.page { width:100%; max-width:none; margin:0; padding:0; min-height:0; }
+body.board-mode .game-surface.v3-surface {
+  --v4-paper:#f5f2e8; --v4-ink:#253e45; --v4-sea:#315f70; --v4-gold:#d8bc78;
+  --v4-pad:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+  display:flex; flex-direction:column; gap:8px; height:100dvh; min-height:0; padding:max(8px,env(safe-area-inset-top)) var(--v4-pad) max(8px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 50% 42%,#497d89 0,#315f70 72%); overflow:hidden;
+}
+body.board-mode .game-surface.v3-surface .play-orientation { display:none; }
+body.board-mode .game-surface.v3-surface .play-topbar { position:static; width:100%; height:44px; min-height:44px; flex:0 0 44px; gap:12px; }
+body.board-mode .game-surface.v3-surface .play-round { font-size:14px; color:#dbe8e7; }
+body.board-mode .game-surface.v3-surface .play-turn { font-size:16px; }
+body.board-mode .game-surface.v3-surface .play-menu { border:1px solid #c3d3d5; color:white; background:#244e5d; }
+body.board-mode .game-surface.v3-surface .v3-statusband { position:static; display:grid; width:100%; grid-template-columns:1fr 1fr; gap:12px; height:44px; flex:0 0 44px; }
+body.board-mode .game-surface.v3-surface .v3-scoreboard { gap:6px; }
+body.board-mode .game-surface.v3-surface .v3-country { background:#244e5dcc; }
+body.board-mode .game-surface.v3-surface .play-event { background:#244e5dcc; }
+body.board-mode .game-surface.v3-surface .play-workspace { position:static; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:8px; }
+body.board-mode .game-surface.v3-surface .play-board-area { position:relative; inset:auto; flex:1 1 auto; min-height:160px; width:100%; }
+body.board-mode .game-surface.v3-surface .map-stage { height:100%; width:100%; aspect-ratio:auto; overflow:hidden; container-type:size; }
+body.board-mode .game-surface.v3-surface .world-board { width:100%; height:100%; min-height:0; max-height:none; aspect-ratio:auto; }
+body.board-mode .game-surface.v3-surface .map-hint { top:4px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:14px; padding:5px 12px; border:0; border-radius:20px; background:#244e5de8; color:#fff; box-shadow:none; }
+body.board-mode .game-surface.v3-surface .v3-island { height:90%; filter:drop-shadow(0 7px 0 #153e4c66); }
+.v4-country-scenery { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+body.board-mode .game-surface.v3-surface .v3-country-label { font-size:14px; text-shadow:0 1px #fff7; }
+body.board-mode .game-surface.v3-surface .map-slot { width:82px; height:68px; }
+body.board-mode .game-surface.v3-surface .map-slot .site-piece { width:56px; height:56px; }
+body.board-mode .game-surface.v3-surface .map-slot .slot-name { font-size:14px; padding:2px 7px; }
+/* One rack; scrolling is local to cards, never the whole game. */
+body.board-mode .game-surface.v3-surface .play-command,
+body.board-mode .game-surface.v3-surface .play-command:has(.placement-preview) {
+  position:relative; inset:auto; flex:0 0 auto; display:grid; grid-template-columns:minmax(0,1fr) 180px; grid-template-rows:36px auto; align-items:end; gap:5px 16px;
+  height:auto; max-height:none; min-height:0; padding:8px 12px 4px; margin:0; border:1px solid #b1c2bf75; border-radius:14px 14px 5px 5px;
+  background:#214753e6; box-shadow:0 -4px 20px #163a4430;
+}
+body.board-mode .game-surface.v3-surface .play-command > .play-inventory { grid-column:1 / -1; grid-row:1; justify-self:center; min-height:34px; height:34px; display:flex; gap:16px; padding:0; margin:0; background:transparent; border:0; box-shadow:none; color:#f5f2e8; }
+body.board-mode .game-surface.v3-surface .play-command .play-inventory > strong { display:block; font-size:14px; }
+body.board-mode .game-surface.v3-surface .play-command .play-stash { gap:14px; }
+body.board-mode .game-surface.v3-surface .play-command .play-resource { display:flex; gap:5px; }
+body.board-mode .game-surface.v3-surface .play-command .play-resource small { display:block; font-size:14px; }
+body.board-mode .game-surface.v3-surface .play-command .resource-chip { display:flex; gap:3px; width:auto; height:30px; min-width:43px; padding:2px 4px; border:0; background:transparent; box-shadow:none; color:#f5f2e8; }
+body.board-mode .game-surface.v3-surface .play-command .resource-chip img { width:25px; height:25px; }
+body.board-mode .game-surface.v3-surface .play-command .resource-chip strong { font-size:18px; }
+body.board-mode .game-surface.v3-surface .play-command-body { grid-column:1; grid-row:2; width:100%; min-width:0; overflow:hidden; padding:0; }
+body.board-mode .game-surface.v3-surface .play-hand-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 4px; min-height:20px; color:#f5f2e8; }
+body.board-mode .game-surface.v3-surface .play-hand-heading h2 { margin:0; color:inherit; font-size:14px; line-height:20px; }
+body.board-mode .game-surface.v3-surface .play-hand-heading small { color:#c6d7d4; font-size:12px; }
+body.board-mode .game-surface.v3-surface :is(.v4-hand,.play-cards) { display:flex; align-items:flex-end; gap:10px; width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity; padding:4px 3px 7px; scrollbar-width:thin; scrollbar-color:#adbbb2 transparent; overscroll-behavior-x:contain; }
+body.board-mode .game-surface.v3-surface .v4-card {
+  flex:0 0 102px; width:102px; height:auto; min-height:0; aspect-ratio:63 / 88; display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:0; padding:5px; margin:0;
+  border:1px solid #dfd8c8; border-radius:7px; background:var(--v4-paper); color:var(--v4-ink); box-shadow:0 3px 0 #bba77c,0 5px 8px #132f3640; scroll-snap-align:center; text-align:center; overflow:hidden; transform-origin:50% 100%;
+}
+body.board-mode .game-surface.v3-surface .v4-card .card-photo { display:block; width:100%; aspect-ratio:1.12; flex:0 0 auto; overflow:hidden; border-radius:3px; background:#a5b6ae; }
+body.board-mode .game-surface.v3-surface .v4-card .card-photo img { width:100%; height:100%; object-fit:cover; filter:saturate(.55) sepia(.12); }
+body.board-mode .game-surface.v3-surface .v4-card .card-title { display:block; font-size:16px; font-weight:750; line-height:1.35; padding:3px 0 1px; }
+body.board-mode .game-surface.v3-surface .v4-card :is(.card-cost,.tokenline) { display:flex; flex-wrap:nowrap; justify-content:center; gap:5px; min-height:20px; }
+body.board-mode .game-surface.v3-surface .v4-card .prop-token img { width:16px; height:16px; }
+body.board-mode .game-surface.v3-surface .v4-card .prop-token strong { font-size:14px; }
+body.board-mode .game-surface.v3-surface .v4-card.is-unavailable { opacity:1; background:#e6e8e1; }
+body.board-mode .game-surface.v3-surface .v4-card.is-unavailable .card-photo { opacity:.7; }
+body.board-mode .game-surface.v3-surface .v4-card[aria-pressed="true"] { outline:3px solid var(--v4-gold); outline-offset:0; }
+body.board-mode .game-surface.v3-surface .v4-card:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+body.board-mode .game-surface.v3-surface .play-actionbar { grid-column:2; grid-row:2; display:grid; grid-template-columns:1fr; grid-template-rows:repeat(2,44px); gap:8px; height:auto; align-self:center; padding:0; }
+body.board-mode .game-surface.v3-surface .play-actionbar .button { height:44px; min-height:44px; font-size:16px; padding:6px 10px; }
+/* Card selection remains usable even without a modal implementation. */
+body.board-mode .game-surface.v3-surface .placement-preview { display:flex; flex-direction:column; height:auto; max-height:none; gap:6px; }
+body.board-mode .game-surface.v3-surface .placement-content { display:flex; flex-wrap:wrap; gap:6px 12px; height:auto; padding:8px; overflow:auto; max-height:180px; }
+body.board-mode .game-surface.v3-surface .placement-actions { display:flex; gap:8px; height:44px; }
+body.board-mode .game-surface.v3-surface .placement-actions .button { flex:1; height:44px; }
+body.board-mode .game-surface.v3-surface .compact-targets { display:flex; width:100%; flex-wrap:wrap; }
+body:has(.v3-surface) .toast { bottom:260px; font-size:14px; }
+.v4-dice-overlay { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:16px; background:#173b4a66; backdrop-filter:blur(2px); text-align:center; }
+.v4-dice-overlay .v3-dice, .v4-dice-overlay button { min-width:140px; min-height:60px; padding:12px 24px; font-size:22px; background:#f5f2e8; border:2px solid #d8bc78; border-radius:12px; color:#253e45; box-shadow:0 5px 0 #b39b65; }
+.v4-dice-overlay p { margin:0; color:white; font-size:16px; }
+.v4-card-detail { display:grid; grid-template-columns:140px minmax(0,1fr); gap:20px; align-items:start; }
+.v4-card-detail .card-photo { overflow:hidden; aspect-ratio:63/88; border:6px solid #f5f2e8; border-radius:8px; box-shadow:0 4px 0 #bba77c; }
+.v4-card-detail .card-photo img { width:100%; height:100%; object-fit:cover; filter:saturate(.55) sepia(.12); }
+@media (max-width:600px) and (orientation:portrait) {
+  body.board-mode .game-surface.v3-surface { --v4-pad:max(8px,env(safe-area-inset-left),env(safe-area-inset-right)); gap:5px; }
+  body.board-mode .game-surface.v3-surface .play-topbar { gap:8px; }
+  body.board-mode .game-surface.v3-surface .play-topbar > .play-inventory { display:none; }
+  body.board-mode .game-surface.v3-surface .v3-statusband { grid-template-columns:1fr; grid-template-rows:34px 30px; gap:3px; height:67px; flex-basis:67px; }
+  body.board-mode .game-surface.v3-surface .v3-country { min-height:34px; height:34px; padding:3px 5px; gap:5px; font-size:14px; }
+  body.board-mode .game-surface.v3-surface .v3-country strong { font-size:16px; }
+  body.board-mode .game-surface.v3-surface .v3-country small { display:none; }
+  body.board-mode .game-surface.v3-surface .play-event { height:30px; min-height:30px; border:0; background:transparent; padding:0 3px; }
+  body.board-mode .game-surface.v3-surface .play-services { justify-content:space-around; gap:7px; }
+  body.board-mode .game-surface.v3-surface .play-services small,body.board-mode .game-surface.v3-surface .play-event-detail { font-size:14px; }
+  body.board-mode .game-surface.v3-surface .play-services img { display:none; }
+  body.board-mode .game-surface.v3-surface .play-workspace { gap:3px; }
+  body.board-mode .game-surface.v3-surface .play-board-area { min-height:180px; }
+  body.board-mode .game-surface.v3-surface .v3-island { width:45%; height:48%; max-height:none; }
+  body.board-mode .game-surface.v3-surface .v3-island[data-country="civil"] { left:26%; top:28%; }
+  body.board-mode .game-surface.v3-surface .v3-island[data-country="engineer"] { left:74%; top:28%; }
+  body.board-mode .game-surface.v3-surface .v3-island[data-country="partner"] { left:50%; top:76%; }
+  body.board-mode .game-surface.v3-surface .v3-country-label { display:none; }
+  body.board-mode .game-surface.v3-surface .v3-sea-lane { top:28%; left:47%; width:6%; }
+  body.board-mode .game-surface.v3-surface .v3-sea-lane + .v3-sea-lane { top:54%; left:42%; width:16%; transform:rotate(55deg); }
+  body.board-mode .game-surface.v3-surface .map-slot { width:66px; height:44px; min-width:44px; min-height:44px; gap:0; }
+  body.board-mode .game-surface.v3-surface .map-slot .site-piece { width:38px; height:38px; }
+  body.board-mode .game-surface.v3-surface .map-slot .slot-name { position:absolute; left:50%; top:calc(100% - 10px); transform:translateX(-50%); font-size:14px; line-height:17px; padding:1px 5px; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="city"] { left:26%; top:16%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="harbor"] { left:26%; top:36%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="relay"] { left:74%; top:16%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="south"] { left:74%; top:36%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="north"] { left:50%; top:64%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="route"] { left:50%; top:84%; }
+  body.board-mode .game-surface.v3-surface .map-hint { top:46%; left:18%; max-width:42%; font-size:12px; padding:4px 8px; }
+  body.board-mode .game-surface.v3-surface .slot-pieces { right:-10px; bottom:-5px; }
+  body.board-mode .game-surface.v3-surface .placed-piece { width:18px; height:18px; flex-basis:18px; }
+  body.board-mode .game-surface.v3-surface .placed-piece img { width:16px; height:16px; }
+  body.board-mode .game-surface.v3-surface .placed-piece small { display:none; }
+  body.board-mode .game-surface.v3-surface .play-command, body.board-mode .game-surface.v3-surface .play-command:has(.placement-preview) { grid-template-columns:1fr; grid-template-rows:30px auto 44px; gap:3px; padding:5px 7px 4px; border-radius:12px 12px 5px 5px; }
+  body.board-mode .game-surface.v3-surface .play-command > .play-inventory { min-height:30px; height:30px; gap:12px; }
+  body.board-mode .game-surface.v3-surface .play-command .play-stash { gap:9px; }
+  body.board-mode .game-surface.v3-surface .play-command .play-resource small { display:none; }
+  body.board-mode .game-surface.v3-surface .play-command-body { grid-column:1; grid-row:2; }
+  body.board-mode .game-surface.v3-surface .play-hand-heading { margin-bottom:0; }
+  body.board-mode .game-surface.v3-surface :is(.v4-hand,.play-cards) { gap:9px; padding:3px 3px 5px; }
+  body.board-mode .game-surface.v3-surface .v4-card { flex-basis:86px; width:86px; padding:4px; border-radius:6px; }
+  body.board-mode .game-surface.v3-surface .v4-card .card-title { font-size:14px; padding:2px 0 0; }
+  body.board-mode .game-surface.v3-surface .v4-card :is(.card-cost,.tokenline) { gap:3px; min-height:18px; }
+  body.board-mode .game-surface.v3-surface .v4-card .prop-token img { width:14px; height:14px; }
+  body.board-mode .game-surface.v3-surface .play-actionbar { grid-column:1; grid-row:3; grid-template-columns:1fr 1fr; grid-template-rows:44px; gap:8px; height:44px; }
+  body.board-mode .game-surface.v3-surface .play-actionbar .button { font-size:14px; }
+  body.board-mode .game-surface.v3-surface .placement-content { max-height:140px; }
+  .v4-card-detail { grid-template-columns:105px minmax(0,1fr); gap:12px; }
+}
+@media (max-height:450px) and (orientation:landscape) {
+  body.board-mode .game-surface.v3-surface { gap:4px; padding-top:4px; padding-bottom:4px; }
+  body.board-mode .game-surface.v3-surface .v3-statusband { height:34px; flex-basis:34px; }
+  body.board-mode .game-surface.v3-surface :is(.v3-country,.play-event) { min-height:34px; height:34px; }
+  body.board-mode .game-surface.v3-surface .play-workspace { display:grid; grid-template-columns:minmax(0,1fr) 270px; grid-template-rows:minmax(0,1fr); gap:8px; }
+  body.board-mode .game-surface.v3-surface .play-board-area { min-height:0; }
+  body.board-mode .game-surface.v3-surface .play-command { grid-template-columns:1fr; grid-template-rows:30px minmax(0,1fr) 44px; gap:4px; width:270px; align-self:stretch; padding:5px 7px; }
+  body.board-mode .game-surface.v3-surface .play-command-body { grid-column:1; grid-row:2; align-self:center; }
+  body.board-mode .game-surface.v3-surface .play-command > .play-inventory { height:30px; min-height:30px; gap:7px; }
+  body.board-mode .game-surface.v3-surface .play-command .play-resource small { display:none; }
+  body.board-mode .game-surface.v3-surface .play-command .play-stash { gap:4px; }
+  body.board-mode .game-surface.v3-surface .v4-card { flex-basis:80px; width:80px; padding:3px; }
+  body.board-mode .game-surface.v3-surface .v4-card .card-title { font-size:14px; }
+  body.board-mode .game-surface.v3-surface :is(.v4-hand,.play-cards) { gap:7px; }
+  body.board-mode .game-surface.v3-surface .play-actionbar { grid-column:1; grid-row:3; grid-template-columns:1fr 1fr; grid-template-rows:44px; height:44px; gap:5px; }
+  body.board-mode .game-surface.v3-surface .play-actionbar .button { font-size:14px; padding:3px; }
+  body.board-mode .game-surface.v3-surface .map-slot { width:70px; height:48px; }
+  body.board-mode .game-surface.v3-surface .map-slot .site-piece { width:36px; height:36px; }
+  body.board-mode .game-surface.v3-surface .map-slot .slot-name { position:absolute; left:50%; top:calc(100% - 10px); transform:translateX(-50%); padding:1px 4px; }
+  body:has(.v3-surface) .toast { bottom:55px; }
+}
+@media (prefers-reduced-motion:reduce) { .v4-card,.v4-dice-overlay { animation:none!important; transition:none!important; } }
+body.board-mode .game-surface.v3-surface .v4-card[data-project="cooperate"] .card-photo img { object-position:50% 62%; }
+/* App integration: small cards defer the explanation to their enlarged view. */
+body.board-mode .game-surface.v3-surface .v4-card > .play-card-effect { display:none; }
+.v4-card-detail > .card-detail-photo { grid-column:1; grid-row:1 / span 4; display:block; width:100%; aspect-ratio:63 / 88; object-fit:cover; border:6px solid #f5f2e8; border-radius:8px; filter:saturate(.55) sepia(.12); box-shadow:0 4px 0 #bba77c; }
+.v4-card-detail > p { grid-column:2; margin:0; font-size:16px; line-height:1.6; }
+.v4-dice-prompt { display:flex; flex-direction:column; align-items:center; gap:10px; padding:20px; background:#214753f2; border:1px solid #b1c2bf; border-radius:14px; box-shadow:0 8px 30px #15364160; color:white; }
+.v4-dice-symbol { display:block; font-size:60px; line-height:1; color:#f5f2e8; }
+@media (max-width:600px) and (orientation:portrait) {
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="city"],body.board-mode .game-surface.v3-surface .map-slot[data-zone="relay"] { top:12%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="harbor"],body.board-mode .game-surface.v3-surface .map-slot[data-zone="south"] { top:38%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="north"] { top:61%; }
+  body.board-mode .game-surface.v3-surface .map-slot[data-zone="route"] { top:87%; }
+  .v4-dice-prompt { padding:12px 18px; gap:7px; }
+  .v4-dice-symbol { font-size:44px; }
+  .v4-dice-overlay .v4-dice-prompt button { min-height:48px; font-size:18px; }
+  .v4-card-detail > p { font-size:14px; }
+}
+body.board-mode .game-surface.v3-surface .play-command:has(.placement-preview) { grid-template-columns:minmax(0,1fr); grid-template-rows:30px auto; }
+body.board-mode .game-surface.v3-surface .play-command:has(.placement-preview) .play-command-body { grid-column:1 / -1; }
+/* Keep the printed cost line inside the short-landscape card frame. */
+@media (max-height:450px) and (orientation:landscape) {
+ body.board-mode .game-surface.v3-surface .v4-card .card-photo { aspect-ratio:1.35; }
+ body.board-mode .game-surface.v3-surface .v4-card .card-title { padding:0; line-height:18px; }
+ body.board-mode .game-surface.v3-surface .v4-card :is(.card-cost,.tokenline) { min-height:18px; gap:2px; }
+ body.board-mode .game-surface.v3-surface .v4-card .prop-token img { width:13px; height:13px; }
+}
+body.board-mode .game-surface.v3-surface .play-hand-heading small { display:block; }

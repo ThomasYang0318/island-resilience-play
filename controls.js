@@ -47,12 +47,9 @@
       else {
         if (!document.documentElement.requestFullscreen) throw new Error('unsupported');
         await document.documentElement.requestFullscreen();
-        if (window.matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
-          try { await screen.orientation.lock('landscape'); } catch { /* Manual rotation remains available. */ }
-        }
       }
     } catch {
-      const t = $('toast'); t.textContent = '此瀏覽器無法切換全螢幕，可將手機橫放繼續遊玩。'; t.hidden = false;
+      const t = $('toast'); t.textContent = '此瀏覽器不支援全螢幕，仍可直接遊玩。'; t.hidden = false;
       setTimeout(() => { t.hidden = true; }, 4000);
     }
   }
@@ -61,32 +58,7 @@
   document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕'; });
   $('orientation-close').addEventListener('click', () => { $('orientation-note').hidden = true; try { sessionStorage.setItem('island-rotate-dismissed', '1'); } catch {} });
   try { if (sessionStorage.getItem('island-rotate-dismissed')) $('orientation-note').hidden = true; } catch {}
-  // Block input only on the formal phone board; do not reset or reload the game.
-  const portraitPhone = window.matchMedia('(max-width: 900px) and (orientation: portrait) and (pointer: coarse)');
-  const guard = document.createElement('section');
-  guard.className = 'landscape-guard'; guard.hidden = true; guard.tabIndex = -1;
-  guard.setAttribute('role', 'dialog'); guard.setAttribute('aria-modal', 'true');
-  guard.setAttribute('aria-labelledby', 'landscape-title');
-  guard.innerHTML = '<span class="rotate-phone" aria-hidden="true">↻</span><h2 id="landscape-title">請將手機橫放</h2><p>橫向遊玩，獲得最佳體驗。</p><p class="rotate-help">若畫面沒有轉向，請關閉手機的直向鎖定。<br>轉回橫向即可繼續，遊戲進度會保留。</p>';
-  document.body.append(guard);
-  let blocked = false, previousFocus = null;
-  const inertBefore = new Map();
-  function updateOrientation() {
-    const needed = portraitPhone.matches && document.body.classList.contains('board-mode') && !document.body.classList.contains('tutorial-mode');
-    if (needed === blocked) return;
-    blocked = needed; guard.hidden = !needed;
-    if (needed) {
-      previousFocus = document.activeElement;
-      for (const child of document.body.children) if (child !== guard && !['SCRIPT','STYLE'].includes(child.tagName)) { inertBefore.set(child, child.inert); child.inert = true; }
-      guard.focus({preventScroll:true});
-    } else {
-      inertBefore.forEach((value,child) => { child.inert = value; }); inertBefore.clear();
-      if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
-      else $('main').focus({preventScroll:true});
-    }
-  }
-  portraitPhone.addEventListener('change', updateOrientation);
-  new MutationObserver(updateOrientation).observe(document.body, {attributes:true,attributeFilter:['class']});
-  updateOrientation();
+  // Portrait and landscape are both playable; never lock device orientation.
+  $('orientation-note').hidden = true;
   refresh();
 })();
