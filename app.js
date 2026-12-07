@@ -525,7 +525,7 @@
   }
   function showMobileMenu() {
     const go = fn => () => { closeModal(); fn(); };
-    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v2.4 · 點選卡牌，再選位置。', 'small')]);
+    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v2.4.1 · 點選卡牌，再選位置。', 'small')]);
     mobileMenuOpen = true;
   }
   function playInventory(owner) {
