@@ -16,7 +16,7 @@
 
   function validState(s) {
     return s && s.phase === 'playing' && Object.hasOwn(E.SCENARIOS, s.scenario)
-      && Number.isInteger(s.round) && s.round >= 0 && s.round < 3
+      && Number.isInteger(s.round) && s.round >= 0 && s.round < E.totalRounds(s)
       && Array.isArray(s.metrics) && s.metrics.length === 3 && s.metrics.every(Number.isFinite)
       && Array.isArray(s.holdings) && s.holdings.length === E.ROLES.length
       && s.holdings.every(hand => hand && KEYS.every(key => Number.isInteger(hand[key]) && hand[key] >= 0))
@@ -27,8 +27,16 @@
 
   // Scores are private planning preferences, never additional game effects.
   function projectValue(s, project) {
-    if (s.used.includes(project.id)) return -Infinity;
+    if (s.used.includes(project.id) && project.id !== 'build') return -Infinity;
     const losses = E.shock(s);
+    if (s.competitive) {
+      const safe = s.metrics.every((v,i) => v-losses[i] >= 2);
+      if (project.id === 'build') return safe ? 2 + (5-s.round)*0.65 : 0.1;
+      if (project.id === 'cooperate') return s.round === 5 || s.nextProtection ? -Infinity : (safe ? 4.1 : 1.2);
+      const at=project.metric, before=s.metrics[at]-losses[at], after=Math.min(6,s.metrics[at]+project.amount)-losses[at];
+      return 2 + (deficit(before,1)-deficit(after,1))*18 + (deficit(before,2)-deficit(after,2))*7 + (after-before)*0.8;
+    }
+
     if (project.id === 'cooperate') {
       if (s.round === 2 || s.nextProtection) return -Infinity;
       const nextLosses = E.SCENARIOS[s.scenario].shocks[s.round + 1];
@@ -54,7 +62,7 @@
 
   function bestAvailable(s, actor) {
     let score = 0;
-    for (const project of E.PROJECTS) {
+    for (const project of E.projects(s)) {
       if (!E.projectReason(s, actor, project.id)) score = Math.max(score, projectValue(s, project));
     }
     return score;
@@ -67,8 +75,8 @@
 
   function assessTrade(s, offer, accepted) {
     const recipient = indexOf(offer.to);
-    const paid = offer.wantQty * VALUES[offer.wantKey];
-    const received = offer.giveQty * VALUES[offer.giveKey];
+    const paid = offer.wantQty * (s.competitive ? 1 : VALUES[offer.wantKey]);
+    const received = offer.giveQty * (s.competitive ? 1 : VALUES[offer.giveKey]);
     // This is a bot preference, not a restriction on trades between humans.
     if (paid > received * 2) return { accept: false, gain: -Infinity };
     const clear = { ...s, pending: null };
@@ -99,7 +107,7 @@
   function tradeCandidates(s, actor, bestScore) {
     const actorIndex = indexOf(actor);
     const candidates = [];
-    for (const project of E.PROJECTS) {
+    for (const project of E.projects(s)) {
       const priority = projectValue(s, project);
       if (!(priority > Math.max(0, bestScore) + 0.3)) continue;
       const shortages = KEYS.filter(key => (project.cost[key] || 0) > s.holdings[actorIndex][key]);
@@ -142,6 +150,13 @@
     });
   }
 
+  function zoneValue(s, actor, zone, project) {
+    if (!s.competitive) return 0;
+    const owner=E.ZONE_OWNERS[zone.id], i=indexOf(actor), r=E.ROLES[owner];
+    let value=owner!==i && s.partnerships.includes([actor,r.id].sort().join(':')) ? 1 : 0;
+    if(project.id==='build') value += 1/(1+s.holdings[i][r.specialty]);
+    return value;
+  }
   function choose(s, actor, options) {
     const humans = Array.isArray(options && options.humanRoles) ? options.humanRoles : [];
     if (indexOf(actor) < 0) return wait('unknown-role');
@@ -163,13 +178,14 @@
     const active = E.currentActor(s);
     if (active === null) return wait('round-complete');
     if (active !== actor) return wait('not-your-turn');
+    if (s.competitive && !s.rolled) return {type:'roll'};
     if (s.acted[indexOf(actor)]) return { type: 'endTurn' };
 
     let best = null;
-    for (const project of E.PROJECTS) {
-      const zone = E.ZONES.find(target => !E.placementReason(s, actor, project.id, target.id, s.round));
+    for (const project of E.projects(s)) {
+      const zone = E.ZONES.filter(target => !E.placementReason(s, actor, project.id, target.id, s.round)).sort((a,b)=>zoneValue(s,actor,b,project)-zoneValue(s,actor,a,project))[0];
       if (!zone) continue;
-      const score = projectValue(s, project);
+      const score = projectValue(s, project) + zoneValue(s,actor,zone,project);
       if (score > 0 && (!best || score > best.score)) best = { score, action: { type: 'project', projectId: project.id, zoneId: zone.id } };
     }
     const attempts = offersThisTurn(s);

@@ -1,0 +1,52 @@
+/* A short, self-contained rule card; it never resizes the playing board. */
+.onboarding-surface { --guide-ink:#263f49; --guide-blue:#376477; --guide-paper:#f5f5ed; color:var(--guide-ink); background:var(--guide-paper); width:min(760px,100%); max-height:100%; margin:auto; border:2px solid #90a4aa; border-radius:12px; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:16px; font-family:inherit; }
+.onboarding-top,.onboarding-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-shrink:0; }
+.onboarding-progress { font-size:.875rem; font-weight:700; }
+.onboarding-button { min-width:90px; min-height:44px; padding:8px 14px; border:1px solid #81979f; border-radius:6px; background:transparent; color:var(--guide-ink); font:inherit; font-weight:700; cursor:pointer; }
+.onboarding-button.primary { background:var(--guide-blue); color:#fff; border-color:var(--guide-blue); min-width:130px; }
+.onboarding-button:disabled { opacity:.42; cursor:default; }
+.onboarding-button:focus-visible { outline:3px solid #bd682f; outline-offset:3px; }
+.onboarding-body { display:grid; grid-template-columns:1fr 1.3fr; gap:24px; align-items:center; min-height:0; }
+.onboarding-copy { min-width:0; }
+.onboarding-copy h2 { margin:0 0 10px; font-size:clamp(1.2rem,3vw,1.6rem); line-height:1.4; color:var(--guide-ink); }
+.onboarding-copy h2:focus { outline:none; }
+.onboarding-copy p { margin:0; font-size:1rem; line-height:1.65; }
+.onboarding-copy .onboarding-note { margin-top:10px; font-size:.875rem; color:#4f6269; }
+.onboarding-copy .onboarding-live { margin-top:8px; color:#874b34; font-size:.875rem; }
+.onboarding-scene { min-height:150px; padding:16px 8px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center; background:#e3ebea; border-radius:10px; }
+.onboarding-token { padding:12px 10px; border:1px solid #8ea3a7; border-bottom-width:4px; border-radius:6px; background:#fff; font-size:.875rem; font-weight:700; text-align:center; }
+.onboarding-countries .country { width:62px; min-height:58px; display:grid; place-items:center; border-radius:50% 50% 8px 8px; background:#b5ccca; }
+.onboarding-countries .country.own { background:#ded092; border-color:#a18b48; }
+.onboarding-shared { width:100%; text-align:center; font-size:.875rem; }
+.onboarding-die { display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); gap:4px; width:60px; height:60px; padding:10px; border:2px solid #8ea3a7; border-bottom-width:5px; border-radius:10px; background:white; }
+.onboarding-die .pip { background:#376477; border-radius:50%; }
+.onboarding-die .pip-0 { grid-area:1/1; }.onboarding-die .pip-2 { grid-area:1/3; }.onboarding-die .pip-4 { grid-area:2/2; }.onboarding-die .pip-6 { grid-area:3/1; }.onboarding-die .pip-8 { grid-area:3/3; }
+.onboarding-exchange { font-size:1.6rem; }
+.onboarding-trade { gap:9px; }.onboarding-trade small { display:block; width:100%; text-align:center; font-size:.875rem; }
+.onboarding-flow .mini-card { border-color:#a18b48; background:#e8dbaa; }
+.onboarding-flow .mini-location { border-style:dashed; background:#cce0d0; }
+.tutorial-mode .onboarding-surface { align-self:center; max-height:calc(100dvh - 24px); margin:12px auto; }
+@media (orientation:landscape) and (max-height:450px) {
+  body .modal-backdrop .modal:has(> .onboarding-surface) { width:min(760px,100%); height:calc(100dvh - 16px); max-height:calc(100dvh - 16px); padding:0; overflow:hidden; }
+  /* Keep the dialog's accessible name, without spending a second title row. */
+  .modal:has(> .onboarding-surface) > h2 { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+  .modal:has(> .onboarding-surface) > .inline-actions { display:none; }
+  .modal > .onboarding-surface { width:100%; height:100%; max-height:100%; min-height:0; margin:0; border:0; border-radius:0; overflow:hidden; display:grid; grid-template-rows:44px minmax(0,1fr) 44px; box-sizing:border-box; }
+  .modal > .onboarding-surface .onboarding-body { overflow-y:auto; overscroll-behavior:contain; align-items:start; }
+  .modal > .onboarding-surface .onboarding-actions { position:sticky; bottom:0; z-index:1; background:var(--guide-paper); }
+  .onboarding-surface { padding:8px 12px; gap:6px; border-radius:8px; }
+  .onboarding-body { grid-template-columns:minmax(180px,.8fr) minmax(0,1.5fr); gap:14px; }
+  .onboarding-scene { min-height:108px; padding:8px; gap:7px; }
+  .onboarding-copy h2 { font-size:1.15rem; margin-bottom:4px; }
+  .onboarding-copy p { font-size:.9375rem; line-height:1.45; }
+  .onboarding-copy .onboarding-note { margin-top:4px; font-size:.875rem; }
+  .onboarding-token { padding:8px 7px; }
+  .onboarding-countries .country { width:54px; min-height:44px; }
+  .onboarding-actions,.onboarding-top { gap:8px; }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  .onboarding-surface { padding:12px; gap:12px; }
+  .onboarding-body { grid-template-columns:1fr; gap:14px; }
+  .onboarding-scene { min-height:120px; }
+  .onboarding-copy p { font-size:1rem; }
+}

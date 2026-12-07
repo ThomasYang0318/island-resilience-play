@@ -1,14 +1,16 @@
 (function (root) {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '3.0.0';
   const RESOURCES = { m: '物資', t: '技術', b: '預算' };
   const ROLES = [
-    { id: 'civil', name: '物資組', short: '物', specialty: 'm', resources: { m: 6, t: 1, b: 1 }, description: '掌握物資，讓基本需求獲得照顧。' },
-    { id: 'engineer', name: '技術組', short: '技', specialty: 't', resources: { m: 1, t: 5, b: 2 }, description: '掌握技術，維持通訊與可靠資訊。' },
-    { id: 'partner', name: '預算組', short: '預', specialty: 'b', resources: { m: 1, t: 1, b: 6 }, description: '掌握預算，協調跨境資源與支援。' }
+    { id: 'civil', name: '海港國', short: '物', specialty: 'm', resources: { m: 6, t: 1, b: 1 }, description: '掌握物資，讓基本需求獲得照顧。' },
+    { id: 'engineer', name: '工業國', short: '技', specialty: 't', resources: { m: 1, t: 5, b: 2 }, description: '掌握技術，維持通訊與可靠資訊。' },
+    { id: 'partner', name: '商業國', short: '預', specialty: 'b', resources: { m: 1, t: 1, b: 6 }, description: '掌握預算，協調跨境資源與支援。' }
   ];
   const METRICS = ['民生', '通訊', '信任'];
   const SCENARIOS = {
+    competition: { name: '一般', code: 'TRADE-06', competitive: true, rounds: 6 },
+    competitionHard: { name: '挑戰', code: 'TRADE-HARD-06', competitive: true, rounds: 6 },
     classroom: { name: '課堂劇本', code: 'CLASS-01', shocks: [[3, 0, 1], [0, 3, 2], [2, 2, 2]] },
     challenge: { name: '挑戰劇本', code: 'CHALLENGE-01', shocks: [[3, 0, 2], [0, 4, 2], [3, 2, 2]] }
   };
@@ -18,6 +20,16 @@
     { id: 'verify', name: '查證', cost: { t: 1, b: 2 }, metric: 2, amount: 2, description: '核對原始資料，公開已知與未知。', effect: '本輪信任 +2' },
     { id: 'cooperate', name: '合作', cost: { m: 1, t: 1, b: 2 }, description: '現在投入，為下一輪準備備援與補給。', effect: '下一輪各項衝擊 −1，各角色本職補給額外 +1' }
   ];
+  const BUILD = { id:'build', name:'建設', cost:{m:2,t:1,b:1}, description:'投資一處產業，下輪起取得當地特產。', effect:'繁榮 +2；下輪起每輪取得當地資源 +1（每國最多 2 處）' };
+  const ZONE_OWNERS = {harbor:0,city:0,relay:1,south:1,north:2,route:2};
+  const EVENTS = [
+    {name:'航運延誤',losses:[2,0,1],topic:0}, {name:'海纜故障',losses:[0,2,1],topic:1},
+    {name:'資訊混亂',losses:[1,0,2],topic:1}, {name:'跨境協調',losses:[1,1,1],topic:2},
+    {name:'能源運輸',losses:[2,1,0],topic:0}, {name:'規格不合',losses:[0,1,2],topic:2}
+  ];
+  const projects = s => s?.competitive ? [...PROJECTS, BUILD] : PROJECTS;
+  const totalRounds = s => s?.competitive ? 6 : 3;
+  const pairKey = (a,b) => [a,b].sort().join(':');
   const ZONES = Object.freeze([
     { id: 'harbor', name: '港口', country: '主島', type: 'port', allowedProjectIds: ['supply'] },
     { id: 'city', name: '城鎮', country: '主島', type: 'city', allowedProjectIds: ['supply', 'verify'] },
@@ -33,7 +45,9 @@
   function addLog(s, kind, text) { s.log.push({ kind, text, round: s.round + 1 }); }
   function newGame(scenario) {
     requireThat(Object.hasOwn(SCENARIOS, scenario), '請選擇有效劇本。');
-    return { version: VERSION, scenario, phase: 'playing', round: 0, activeRole: 0, turnsDone: [false, false, false], placements: [], holdings: ROLES.map(r => copy(r.resources)), metrics: [4, 4, 4], acted: [false, false, false], used: [], pending: null, offerCount: 0, tradeCount: 0, currentProtection: false, nextProtection: false, interrupted: false, log: [], rounds: [], notes: ['', '', ''], preAnswers: null, postAnswers: null, reflection: '' };
+    const state = { version: VERSION, scenario, phase: 'playing', round: 0, activeRole: 0, turnsDone: [false, false, false], placements: [], holdings: ROLES.map(r => copy(r.resources)), metrics: [4, 4, 4], acted: [false, false, false], used: [], pending: null, offerCount: 0, tradeCount: 0, currentProtection: false, nextProtection: false, interrupted: false, log: [], rounds: [], notes: ['', '', ''], preAnswers: null, postAnswers: null, reflection: '' };
+    if (SCENARIOS[scenario].competitive) Object.assign(state, { competitive:true, rolled:false, dice:null, event:null, scores:[0,0,0], partnerships:[], buildings:[], collapsed:false, notes:Array(6).fill(''), holdings:ROLES.map(r => ({m:2,t:2,b:2,[r.specialty]:5})) });
+    return state;
   }
   function currentActor(s) {
     if (!s || s.phase !== 'playing' || !Number.isInteger(s.activeRole) || !ROLES[s.activeRole] || s.turnsDone[s.activeRole]) return null;
@@ -51,7 +65,7 @@
     return { from, to };
   }
   function offer(s, o) {
-    playing(s); requireThat(currentActor(s) !== null, '所有角色已完成回合，請結算本輪。'); requireThat(!s.pending, '請先處理桌上的提案。'); validateTrade(s, o);
+    playing(s); requireThat(!s.competitive || s.rolled, '請先擲骰，確認本輪補給與事件。'); requireThat(currentActor(s) !== null, '所有角色已完成回合，請結算本輪。'); requireThat(!s.pending, '請先處理桌上的提案。'); validateTrade(s, o);
     requireThat(s.offerCount < 150, '本局提案已達上限，請完成本輪或重新開局。');
     const n = copy(s); n.offerCount += 1;
     n.pending = { from: o.from, to: o.to, giveKey: o.giveKey, giveQty: o.giveQty, wantKey: o.wantKey, wantQty: o.wantQty, id: n.offerCount };
@@ -64,6 +78,7 @@
     n.holdings[from][o.giveKey] -= o.giveQty; n.holdings[to][o.giveKey] += o.giveQty;
     n.holdings[to][o.wantKey] -= o.wantQty; n.holdings[from][o.wantKey] += o.wantQty;
     n.pending = null; n.tradeCount += 1;
+    if (n.competitive) { const key = pairKey(o.from,o.to); if (!n.partnerships.includes(key)) n.partnerships.push(key); }
     addLog(n, 'trade', ROLES[from].name + '以 ' + o.giveQty + RESOURCES[o.giveKey] + '，向' + ROLES[to].name + '換得 ' + o.wantQty + RESOURCES[o.wantKey] + '。');
     return n;
   }
@@ -72,9 +87,11 @@
     const n = copy(s); addLog(n, counter ? 'counter' : 'decline', ROLES[roleIndex(s.pending.to)].name + (counter ? '提出修改，舊提案已撤下，尚未交換資源。' : '婉拒交換；雙方保留原有資源。')); n.pending = null; return n;
   }
   function projectReason(s, actor, id) {
-    try { playing(s); const i = roleIndex(actor); const p = PROJECTS.find(x => x.id === id); requireThat(p, '找不到專案。');
+    try { playing(s); const i = roleIndex(actor); const p = projects(s).find(x => x.id === id); requireThat(p, '找不到專案。');
+      requireThat(!s.competitive || s.rolled, '先擲骰');
+      requireThat(!(id === 'build' && s.buildings.filter(b => b.actor === actor).length >= 2), '最多建設 2 處');
       requireThat(!s.pending, '請先處理交換提案'); requireThat(!s.turnsDone[i], '此角色已結束本輪回合'); requireThat(!s.acted[i], '此角色本輪已執行專案');
-      requireThat(!s.used.includes(id), '全組本輪已執行此專案'); requireThat(!(id === 'cooperate' && s.round === 2), '末輪沒有下一輪，無法啟動此協定');
+      requireThat(id === 'build' || !s.used.includes(id), '全組本輪已執行此專案'); requireThat(!(id === 'cooperate' && s.round === totalRounds(s)-1), '末輪沒有下一輪，無法啟動此協定');
       for (const [k, value] of Object.entries(p.cost)) requireThat(s.holdings[i][k] >= value, '還缺 ' + Math.max(0, value - s.holdings[i][k]) + ' ' + RESOURCES[k]);
       return '';
     } catch (e) { return e.message; }
@@ -83,11 +100,12 @@
   // placeProject, which also enforces the active player and a legal map target.
   function project(s, actor, id, expectedRound) {
     playing(s, expectedRound); const reason = projectReason(s, actor, id); requireThat(!reason, reason);
-    const p = PROJECTS.find(x => x.id === id), i = roleIndex(actor), n = copy(s);
+    const p = projects(s).find(x => x.id === id), i = roleIndex(actor), n = copy(s);
     for (const [k, v] of Object.entries(p.cost)) n.holdings[i][k] -= v;
     n.acted[i] = true; n.used.push(id);
     if (id === 'cooperate') n.nextProtection = true;
-    else n.metrics[p.metric] = Math.min(6, n.metrics[p.metric] + p.amount);
+    else if (id !== 'build') n.metrics[p.metric] = Math.min(6, n.metrics[p.metric] + p.amount);
+    if (n.competitive) n.scores[i] += 2;
     addLog(n, 'project', ROLES[i].name + '執行「' + p.name + '」。' + p.effect + '（狀態上限 6）。');
     return n;
   }
@@ -97,7 +115,8 @@
       requireThat(currentActor(s) === actor, currentActor(s) ? '尚未輪到這個角色。' : '所有角色已完成回合，請結算本輪。');
       const zone = ZONES.find(x => x.id === zoneId);
       requireThat(zone, '請選擇有效的地圖位置。');
-      requireThat(zone.allowedProjectIds.includes(id), '這張行動卡不能放在此位置。');
+      requireThat(zone.allowedProjectIds.includes(id) || (s.competitive && id === 'build'), '這張行動卡不能放在此位置。');
+      requireThat(!(s.competitive && id === 'build' && s.buildings.some(b => b.zone === zoneId)), '此處已有建設，請選其他位置。');
       const reason = projectReason(s, actor, id); requireThat(!reason, reason);
       return '';
     } catch (e) { return e.message; }
@@ -107,11 +126,19 @@
     const n = project(s, actor, id, expectedRound);
     n.placements.push({ round: n.round + 1, actor, project: id, zone: zoneId });
     const zone = ZONES.find(x => x.id === zoneId);
+    if (n.competitive) {
+      const owner = ZONE_OWNERS[zoneId], i = roleIndex(actor);
+      if (id === 'build') n.buildings.push({actor,zone:zoneId,resource:ROLES[owner].specialty});
+      if (owner !== i && n.partnerships.includes(pairKey(actor,ROLES[owner].id))) {
+        n.scores[i] += 1; n.scores[owner] += 1;
+        addLog(n,'partnership',ROLES[i].name + '與' + ROLES[owner].name + '先交易後完成跨國項目，雙方繁榮各 +1。');
+      }
+    }
     addLog(n, 'placement', ROLES[roleIndex(actor)].name + '將行動卡放在「' + zone.name + '」。');
     return n;
   }
   function endTurn(s, actor, expectedRound) {
-    playing(s, expectedRound); const i = roleIndex(actor);
+    playing(s, expectedRound); requireThat(!s.competitive || s.rolled, '請先擲骰。'); const i = roleIndex(actor);
     requireThat(currentActor(s) === actor, currentActor(s) ? '尚未輪到這個角色。' : '所有角色已完成回合，請結算本輪。');
     requireThat(!s.pending, '還有待回應的交換提案。');
     const n = copy(s); n.turnsDone[i] = true; n.activeRole = null;
@@ -122,7 +149,7 @@
     addLog(n, 'turn', ROLES[i].name + (n.acted[i] ? '完成本輪行動。' : '保留資源，略過本輪專案。'));
     return n;
   }
-  function shock(s) { return SCENARIOS[s.scenario].shocks[s.round].map(v => Math.max(0, v - (s.currentProtection ? 1 : 0))); }
+  function shock(s) { return (s.competitive ? (s.event === null ? [0,0,0] : EVENTS[s.event].losses.map((v,i) => v + (s.scenario === 'competitionHard' && i === EVENTS[s.event].losses.indexOf(Math.max(...EVENTS[s.event].losses)) ? 1 : 0))) : SCENARIOS[s.scenario].shocks[s.round]).map(v => Math.max(0, v - (s.currentProtection ? 1 : 0))); }
   function settle(s, expectedRound) {
     playing(s, expectedRound); requireThat(!s.pending, '還有待回應的交換提案。');
     requireThat(s.turnsDone.every(done => done === true), '請讓三個角色完成回合，再結算本輪。');
@@ -131,16 +158,40 @@
     if (n.metrics.includes(0)) n.interrupted = true;
     n.rounds.push({ number: n.round + 1, before, after: n.metrics.slice(), losses, projects: n.used.slice(), holdings: copy(n.holdings), note: n.notes[n.round] });
     addLog(n, 'settle', '本輪結算：' + METRICS.map((x, i) => x + ' −' + losses[i]).join('、') + '。');
-    if (n.round === 2) { n.phase = 'finished'; return n; }
+    if (n.competitive && n.metrics.includes(0)) { n.collapsed = true; n.phase = 'finished'; return n; }
+    if (n.round === totalRounds(n)-1) { n.phase = 'finished'; return n; }
     n.round += 1; n.currentProtection = n.nextProtection; n.nextProtection = false;
-    ROLES.forEach((r, i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; });
+    if (!n.competitive) ROLES.forEach((r, i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; });
+    else { n.rolled = false; n.dice = null; n.event = null; n.partnerships = []; }
     n.acted = [false, false, false]; n.used = []; n.turnsDone = [false, false, false]; n.activeRole = n.round % ROLES.length;
-    addLog(n, 'income', '各角色本職資源補給 +' + (n.currentProtection ? 3 : 2) + (n.currentProtection ? '，跨境協定使本輪每項衝擊減 1。' : '。'));
+    if (!n.competitive) addLog(n, 'income', '各角色本職資源補給 +' + (n.currentProtection ? 3 : 2) + (n.currentProtection ? '，跨境協定使本輪每項衝擊減 1。' : '。'));
     return n;
   }
   function note(s, text) { playing(s); requireThat(typeof text === 'string' && text.length <= 300, '本輪說明最多 300 字元。'); const n = copy(s); n.notes[n.round] = text; return n; }
-  function outcome(s) { requireThat(s.phase === 'finished', '請先完成三輪。'); const reached = s.metrics.every(v => v >= 2); return { reached, title: reached ? (s.interrupted ? '服務恢復，合作仍有下一步' : '共同守住了基本服務') : '還有需求，等待下一個方案', interrupted: s.interrupted }; }
-  const api = { VERSION, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
+  function randomFace() {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) { const x = new Uint32Array(1); do { crypto.getRandomValues(x); } while (x[0] >= 4294967292); return x[0] % 6 + 1; }
+    return Math.floor(Math.random()*6)+1;
+  }
+  function roll(s, actor, expectedRound, faceSource = randomFace) {
+    playing(s, expectedRound); requireThat(s.competitive && !s.rolled, '本輪已擲骰。');
+    requireThat(currentActor(s) === actor, '請由本輪先手擲骰。'); requireThat(!s.pending,'請先處理交易。');
+    const face = faceSource(); requireThat(Number.isInteger(face) && face >= 1 && face <= 6, '骰子結果無效。');
+    const n = copy(s), key = ['m','m','t','t','b','b'][face-1]; n.dice = face; n.event = face-1; n.rolled = true;
+    ROLES.forEach((r,i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; n.holdings[i][key] += 1; });
+    n.buildings.forEach(b => { n.holdings[roleIndex(b.actor)][b.resource] += 1; });
+    addLog(n,'dice','擲出 '+face+'：'+EVENTS[face-1].name+'。各國本職補給 +'+(n.currentProtection?3:2)+'、'+RESOURCES[key]+' +1；既有建設收取產出。');
+    return n;
+  }
+  function outcome(s) {
+    requireThat(s.phase === 'finished', '請先完成本局。');
+    const reached = !s.collapsed && s.metrics.every(v => v >= 2);
+    if (s.competitive) {
+      const best = Math.max(...s.scores), winners = reached ? ROLES.filter((r,i) => s.scores[i] === best).map(r=>r.id) : [];
+      return {reached, winners, interrupted:s.interrupted, title:reached ? winners.map(id=>ROLES[roleIndex(id)].name).join('、') + (winners.length>1?'並列勝出':'勝出') : '共同服務不足，三國皆未獲勝'};
+    }
+    return {reached, title:reached ? (s.interrupted ? '服務恢復，合作仍有下一步' : '共同守住了基本服務') : '還有需求，等待下一個方案', interrupted:s.interrupted};
+  }
+  const api = { VERSION, BUILD, ZONE_OWNERS, EVENTS, projects, totalRounds, roll, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ISLAND_ENGINE = api;
 })(typeof window !== 'undefined' ? window : globalThis);
