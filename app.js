@@ -24,10 +24,10 @@
   let sessionEpoch = 0;
   let selectedProject = null, selectedZone = null, tradeOpen = false, mobileMenuOpen = false;
   const tutorialKey = 'island-tutorial-v3';
-  let onboardingOpen = false;
+  let onboardingOpen = false, tutorialMemory = false;
   let tutorialNode = null, tutorialReturn = 'home';
-  function tutorialSeen() { try { return ['completed', 'skipped'].includes(localStorage.getItem(tutorialKey)); } catch { return false; } }
-  function rememberTutorial(value) { try { localStorage.setItem(tutorialKey, value); } catch { /* Private browsing can still play. */ } }
+  function tutorialSeen() { if (tutorialMemory) return true; try { return ['completed', 'skipped'].includes(localStorage.getItem(tutorialKey)); } catch { return false; } }
+  function rememberTutorial(value) { tutorialMemory = true; try { localStorage.setItem(tutorialKey, value); } catch { /* Private browsing can still play. */ } }
   function startOnboarding() {
     if (busy) { notify('請等目前操作完成'); return; }
     clearTimeout(botTimer); tradeOpen = false; closeModal(); onboardingOpen = true;
@@ -92,6 +92,7 @@
     document.body.classList.toggle('tutorial-mode', view === 'tutorial');
     document.querySelectorAll('[data-view]').forEach(b => { const selected = b.dataset.view === view; b.classList.toggle('active', selected); if (selected) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (focus) { main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
+    if (window.ISLAND_ONBOARDING && view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) queueMicrotask(() => { if (view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) startTutorial(); });
     if (tradeOpen && game && game.phase === 'playing') openModal('資源交換', tradePanel(), null, null, () => { tradeOpen = false; });
   }
   function shell(...children) { return h('div', { class: 'shell page' }, children); }
