@@ -1,70 +1,95 @@
 (function (root) {
   'use strict';
 
-  // This guide has no engine, network or storage dependency. Opening, skipping
-  // and replaying it can never spend resources or reset an ongoing match.
+  // A presentation-only guide. It owns its step and DOM, never a match, a room,
+  // credentials or persistent storage. Closing it only invokes onExit once.
   const lessons = Object.freeze([
-    Object.freeze({ title: '擲骰，就會補給和抽牌', text: '每輪先手點中央骰子，三國一起獲得補給、各抽 1 張牌，再依事件準備本輪行動。', note: '起手 3 張，手牌最多 7 張。電腦先手會自動擲骰；輪到你時，從下方手牌選擇。', scene: 'dice' }),
-    Object.freeze({ title: '手上有什麼，就能做什麼', text: '點手牌放大，查看效果與成本。選版圖亮起的位置，確認後才扣資源；出牌後會自動交棒。', note: '每國每輪最多出 1 張。沒有合適的牌，可以先交換資源或略過回合；未出的牌留在手上。', scene: 'place' }),
-    Object.freeze({ title: '自己報價，對方決定', text: '每回合可選擇提出 1 次交換：設定交出與想要的資源、數量。對方只能接受或拒絕，雙方同意後才交換；拒絕不扣資源。', note: '看不到對方庫存和手牌。公平不一定是 1 換 1；條件要清楚，雙方也都有拒絕的權利。', scene: 'trade' }),
-    Object.freeze({ title: '一起守住，再比分數', text: '三國共用民生、通訊與信任。每輪事件結算，任何一項降到 0，三國都輸；六輪後都至少 2，繁榮最高者獲勝。', note: '完成項目獲得 2 繁榮。本輪先成交，再到交易對象的國家完成項目，雙方各加 1 分。', scene: 'countries' })
+    Object.freeze({ title: '先決定你的起始資源', text: '把 9 點分配給物資、技術、預算，每種至少 1 點。也可以保留 3、3、3，直接開始。', note: '這是你的開局資源，不是三國共用的民生、通訊與信任。之後每輪仍會取得本國特產。', scene: 'allocation' }),
+    Object.freeze({ title: '骰子決定補給和事件', text: '每輪先手擲一次：1、2 補物資，3、4 補技術，5、6 補預算。三國各得 1 份，再各拿本國特產 2 份、抽 1 張牌。', note: '點數不是移動步數，也不是地點編號。骰面還決定本輪結束的事件；起手 3 張，手牌最多 7 張，滿牌不抽。', scene: 'dice' }),
+    Object.freeze({ title: '卡牌是行動，六個點是地點', text: '例如「配送」可放港口、城鎮或轉運站，讓三國共用的民生 +2，上限 6。選牌後，能使用的設施會亮起。', note: '每張牌都寫效果與成本，完整詳情列出可放地點。島嶼屬於不同國家；你也能到外國執行卡牌。', scene: 'relation' }),
+    Object.freeze({ title: '選一張牌，完成這個回合', text: '點手牌看詳情，再選亮起的地點。確認後才扣資源，卡牌飛向設施，然後自動交棒。', note: '每國每輪最多出 1 張。沒有合適的牌，可以先交換資源或略過回合；未出的牌留在手上。', scene: 'place' }),
+    Object.freeze({ title: '自己報價，對方決定', text: '每回合可提出 1 次交換：設定交出和想要的種類、數量。對方接受或拒絕；雙方同意並能履行才交換，拒絕不扣資源。', note: '看不到對方庫存和手牌。公平不一定是 1 換 1；條件要清楚，雙方也都有拒絕的權利。交易要在出牌之前。', scene: 'trade' }),
+    Object.freeze({ title: '共同守住，再比分數', text: '每輪結算事件。民生、通訊、信任任一項降到 0，三國都輸；六輪後都至少 2，繁榮最高者獲勝。', note: '完成項目獲得 2 繁榮。本輪先成交，再到交易對象的國家完成項目，雙方各加 1 分。', scene: 'countries' })
   ]);
 
-  function mount({ h, onExit, returnLabel = '開始遊玩', liveRoom = false }) {
-    if (typeof h !== 'function' || typeof onExit !== 'function') throw new TypeError('教學需要畫面與離開處理器。');
-    let index = 0, closed = false;
-    const host = h('section', { class: 'onboarding-surface', 'aria-labelledby': 'onboarding-title' });
-    const button = (label, id, fn, primary = false, disabled = false) => h('button', {
-      id, type: 'button', class: 'onboarding-button' + (primary ? ' primary' : ''), disabled, onclick: fn
-    }, label);
-    function leave(completed) {
-      if (closed) return;
-      closed = true;
-      onExit(completed);
+  class OnboardingGuide {
+    constructor({ h, onExit, returnLabel = '開始遊玩', liveRoom = false }) {
+      if (typeof h !== 'function' || typeof onExit !== 'function') throw new TypeError('教學需要畫面與離開處理器。');
+      this.h = h;
+      this.onExit = onExit;
+      this.returnLabel = returnLabel;
+      this.liveRoom = liveRoom;
+      this.index = 0;
+      this.closed = false;
+      this.host = h('section', { class: 'onboarding-surface', 'aria-labelledby': 'onboarding-title' });
+      this.draw();
     }
-    function step(next) {
-      if (closed || next < 0 || next >= lessons.length) return;
-      index = next;
-      draw();
-      host.querySelector('#onboarding-title')?.focus({ preventScroll: true });
+
+    button(label, id, fn, primary = false, disabled = false) {
+      return this.h('button', { id, type: 'button', class: 'onboarding-button' + (primary ? ' primary' : ''), disabled, onclick: fn }, label);
     }
-    function scene(kind) {
+
+    leave(completed) {
+      if (this.closed) return;
+      this.closed = true;
+      this.onExit(completed);
+    }
+
+    step(next) {
+      if (this.closed || next < 0 || next >= lessons.length) return;
+      this.index = next;
+      this.draw();
+      this.host.querySelector('#onboarding-title')?.focus({ preventScroll: true });
+    }
+
+    scene(kind) {
+      const h = this.h;
       const label = (text, cls = '') => h('span', { class: 'onboarding-token ' + cls }, text);
+      const card = () => h('span', { class: 'onboarding-example-card' },
+        h('strong', {}, '配送'), h('span', { class: 'onboarding-example-art', 'aria-hidden': 'true' }, h('img', { src: 'assets/cards/supply.jpg', alt: '' })),
+        h('span', {}, '民生 +2'), h('small', { class: 'onboarding-example-cost' }, h('span', {}, '物資2'), h('span', {}, '預算1')));
+      if (kind === 'allocation') return h('div', { class: 'onboarding-scene onboarding-allocation', 'aria-label': '物資、技術、預算各三點，共九點' },
+        ['物資', '技術', '預算'].map(name => h('span', { class: 'onboarding-resource' }, h('span', {}, name), h('strong', {}, '3'))),
+        h('small', { class: 'onboarding-shared' }, '共 9 點，可自由調整'));
       if (kind === 'countries') return h('div', { class: 'onboarding-scene onboarding-countries', 'aria-label': '三個國家，各自發展，也共享服務' },
         label('海港國', 'country own'), label('工業國', 'country'), label('商業國', 'country'),
-        h('span', { class: 'onboarding-shared' }, '共享民生、通訊與信任'));
-      if (kind === 'dice') return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '中央擲骰，獲得補給並從牌庫抽一張到手牌' },
-        h('span', { class: 'onboarding-die', 'aria-hidden': 'true' }, [0, 2, 4, 6, 8].map(n => h('i', { class: 'pip pip-' + n }))),
-        h('span', { class: 'onboarding-deck' }, label('牌庫', 'mini-card')), label('抽 1 張', 'mini-card'), h('small', { class: 'onboarding-shared' }, '補給、抽牌後，再選行動'));
+        h('span', { class: 'onboarding-shared' }, '共同服務維持，才比較繁榮'));
+      if (kind === 'dice') return h('div', { class: 'onboarding-scene onboarding-dice-scene', 'aria-label': '骰出三點示例：技術額外加一，取得特產和手牌，輪末遭遇資訊混亂' },
+        h('span', { class: 'onboarding-die', 'aria-hidden': 'true' }, [0, 4, 8].map(n => h('i', { class: 'pip pip-' + n }))),
+        h('span', { class: 'onboarding-dice-result' }, label('技術 +1'), h('small', {}, '另有本國特產 +2、抽牌 1 張')),
+        h('small', { class: 'onboarding-shared' }, '範例：骰出 3，輪末事件為「資訊混亂」'));
       if (kind === 'trade') return h('div', { class: 'onboarding-scene onboarding-trade', 'aria-label': '交易示例：提出二物資換一技術，對方接受或拒絕' },
         label('交出 2 物資'), h('span', { class: 'onboarding-exchange', 'aria-hidden': 'true' }, '⇄'), label('取得 1 技術'),
         h('small', {}, '對方接受 / 拒絕；不公開庫存'));
+      if (kind === 'relation') return h('div', { class: 'onboarding-scene onboarding-relation', 'aria-label': '配送卡可在海港國的港口執行，讓共同民生加二' },
+        card(), h('span', { class: 'onboarding-example-site' }, h('small', {}, '海港國'), h('strong', {}, '港口'), label('可放配送', 'mini-location')),
+        h('small', { class: 'onboarding-shared' }, '地點決定在哪裡做；牌決定做什麼'));
       return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '點手牌看成本與效果，選位置，確認出牌後自動交棒' },
-        h('span', { class: 'onboarding-example-card' }, h('strong', {}, '配送'), h('span', { class: 'onboarding-example-art', 'aria-hidden': 'true' }, '▧'), h('span', {}, '民生 +2'), h('small', {}, '物資 2・預算 2')), h('span', { class: 'onboarding-card-steps' }, label('點牌看詳情'), label('選位置', 'mini-location'), label('出牌並交棒')));
+        card(), h('span', { class: 'onboarding-card-steps' }, label('點牌看詳情'), label('選亮起地點', 'mini-location'), label('出牌並交棒')));
     }
-    function draw() {
-      const lesson = lessons[index];
-      host.setAttribute('data-step', String(index));
-      host.replaceChildren(
+
+    draw() {
+      const h = this.h;
+      const lesson = lessons[this.index];
+      this.host.setAttribute('data-step', String(this.index));
+      this.host.replaceChildren(
         h('header', { class: 'onboarding-top' },
-          h('span', { class: 'onboarding-progress' }, '玩法教學 ' + (index + 1) + ' / ' + lessons.length),
-          button('跳過教學', 'onboarding-skip', () => leave(false))),
-        h('div', { class: 'onboarding-body' }, scene(lesson.scene),
+          h('span', { class: 'onboarding-progress' }, '玩法教學 ' + (this.index + 1) + ' / ' + lessons.length),
+          this.button('跳過教學', 'onboarding-skip', () => this.leave(false))),
+        h('div', { class: 'onboarding-body' }, this.scene(lesson.scene),
           h('div', { class: 'onboarding-copy' },
             h('h2', { id: 'onboarding-title', tabindex: -1 }, lesson.title),
             h('p', {}, lesson.text), h('p', { class: 'onboarding-note' }, lesson.note),
-            liveRoom && h('p', { class: 'onboarding-live', role: 'status' }, '連線對局仍在進行。'))),
+            this.liveRoom && h('p', { class: 'onboarding-live', role: 'status' }, '連線對局仍在進行。'))),
         h('footer', { class: 'onboarding-actions' },
-          button('上一步', 'onboarding-back', () => step(index - 1), false, index === 0),
-          button(index === lessons.length - 1 ? returnLabel : '下一步', 'onboarding-next',
-            () => index === lessons.length - 1 ? leave(true) : step(index + 1), true))
+          this.button('上一步', 'onboarding-back', () => this.step(this.index - 1), false, this.index === 0),
+          this.button(this.index === lessons.length - 1 ? this.returnLabel : '下一步', 'onboarding-next',
+            () => this.index === lessons.length - 1 ? this.leave(true) : this.step(this.index + 1), true))
       );
     }
-    draw();
-    return host;
   }
 
-  const api = { mount, lessons };
+  const api = { mount: options => new OnboardingGuide(options).host, lessons, OnboardingGuide };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ISLAND_ONBOARDING = api;
 })(typeof window !== 'undefined' ? window : globalThis);

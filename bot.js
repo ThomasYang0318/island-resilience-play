@@ -161,6 +161,7 @@
   // It never simulates acceptance using another country's inventory or hand.
   function chooseCards(full, actor, humans) {
     const s=E.viewFor(full,actor), i=indexOf(actor), own=s.holdings[i];
+    if (s.allocationPending?.length) return wait('starting-resources');
     if(s.pending) {
       const o=s.pending;
       if(o.to!==actor || humans.includes(actor)) return wait('awaiting-other');

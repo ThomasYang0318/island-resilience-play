@@ -10,7 +10,7 @@
       const response = await fetch((window.ISLAND_API_ORIGIN || '') + '/api/rooms' + path, { method, cache: 'no-store', credentials: 'same-origin', signal: controller.signal, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
       let result;
       try { result = await response.json(); } catch { throw new Error('連線服務暫時無法使用，請稍後重試。'); }
-      if (!response.ok) { const error = new Error(typeof result.error === 'string' ? result.error : result.error?.message || '房間操作未完成。'); error.status = response.status; throw error; }
+      if (!response.ok) { const error = new Error(typeof result.error === 'string' ? result.error : result.error?.message || '房間操作未完成。'); error.status = response.status; error.code = typeof result.error?.code === 'string' ? result.error.code : undefined; throw error; }
       return result;
     } catch (e) { if (e.name === 'AbortError') throw new Error('連線逾時，先同步最新棋盤再操作。'); throw e; }
     finally { clearTimeout(timer); }

@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const VERSION = '4.0.0';
+  const VERSION = '5.0.0';
   const RESOURCES = { m: '物資', t: '技術', b: '預算' };
   const ROLES = [
     { id: 'civil', name: '海港國', short: '物', specialty: 'm', resources: { m: 6, t: 1, b: 1 }, description: '掌握物資，讓基本需求獲得照顧。' },
@@ -17,19 +17,24 @@
     challenge: { name: '挑戰劇本', code: 'CHALLENGE-01', shocks: [[3, 0, 2], [0, 4, 2], [3, 2, 2]] }
   };
   const PROJECTS = [
-    { id: 'supply', name: '配送', cost: { m: 2, b: 2 }, metric: 0, amount: 2, description: '讓必要物資到達有需求的地方。', effect: '本輪民生 +2' },
-    { id: 'repair', name: '維修', cost: { t: 2, b: 2 }, metric: 1, amount: 2, description: '投入技術與經費，維持必要聯繫。', effect: '本輪通訊 +2' },
-    { id: 'verify', name: '查證', cost: { t: 1, b: 2 }, metric: 2, amount: 2, description: '核對原始資料，公開已知與未知。', effect: '本輪信任 +2' },
-    { id: 'cooperate', name: '合作', cost: { m: 1, t: 1, b: 2 }, description: '現在投入，為下一輪準備備援與補給。', effect: '下一輪各項衝擊 −1，各角色本職補給額外 +1' }
+    { id: 'supply', name: '配送', piece: 'ship', shortEffect: '民生 +2', cost: { m: 2, b: 2 }, metric: 0, amount: 2, description: '讓必要物資到達有需求的地方。', effect: '本輪民生 +2' },
+    { id: 'repair', name: '維修', piece: 'antenna', shortEffect: '通訊 +2', cost: { t: 2, b: 2 }, metric: 1, amount: 2, description: '投入技術與經費，維持必要聯繫。', effect: '本輪通訊 +2' },
+    { id: 'verify', name: '查證', piece: 'search', shortEffect: '信任 +2', cost: { t: 1, b: 2 }, metric: 2, amount: 2, description: '核對原始資料，公開已知與未知。', effect: '本輪信任 +2' },
+    { id: 'cooperate', name: '合作', piece: 'pact', shortEffect: '下輪保護', cost: { m: 1, t: 1, b: 2 }, description: '現在投入，為下一輪準備備援與補給。', effect: '下一輪各項衝擊 −1，各角色本職補給額外 +1' }
   ];
-  const BUILD = { id:'build', name:'建設', cost:{m:2,t:1,b:1}, description:'投資一處產業，下輪起取得當地特產。', effect:'繁榮 +2；下輪起每輪取得當地資源 +1（每國最多 2 處）' };
+  const BUILD = { id:'build', name:'建設', piece:'harbor', shortEffect:'每輪補給 +1', cost:{m:2,t:1,b:1}, description:'投資一處產業，下輪起取得當地特產。', effect:'繁榮 +2；下輪起每輪取得當地資源 +1（每國最多 2 處）' };
   const ZONE_OWNERS = {harbor:0,city:0,relay:1,south:1,north:2,route:2};
   const EVENTS = [
     {name:'航運延誤',losses:[2,0,1],topic:0}, {name:'海纜故障',losses:[0,2,1],topic:1},
     {name:'資訊混亂',losses:[1,0,2],topic:1}, {name:'跨境協調',losses:[1,1,1],topic:2},
     {name:'能源運輸',losses:[2,1,0],topic:0}, {name:'規格不合',losses:[0,1,2],topic:2}
   ];
-  const projects = s => s?.competitive ? [...PROJECTS, BUILD] : PROJECTS;
+  // Card-mode costs are data, not view overrides. Historical numeric scenarios
+  // retain their original budget cost; all new gameplay/AI/UI use projects(state).
+  const CARD_PROJECTS = PROJECTS.map(project=>({...project,cost:{...project.cost,b:1}}));
+  function freezeRules(value) { if(value&&typeof value==='object') { Object.values(value).forEach(freezeRules); Object.freeze(value); } return value; }
+  [PROJECTS,CARD_PROJECTS,BUILD].forEach(freezeRules);
+  const projects = s => { const list=s?.cardMode?CARD_PROJECTS:PROJECTS; return s?.competitive?[...list,BUILD]:list; };
   const totalRounds = s => s?.competitive ? 6 : 3;
   const pairKey = (a,b) => [a,b].sort().join(':');
   const ZONES = Object.freeze([
@@ -45,7 +50,34 @@
   function playing(s, round) { requireThat(s && s.phase === 'playing', '本局已結束，請開始新局。'); if (round !== undefined) requireThat(round === s.round, '回合已更新，請重新操作。'); }
   function roleIndex(id) { const i = ROLES.findIndex(r => r.id === id); requireThat(i >= 0, '找不到這個角色。'); return i; }
   function addLog(s, kind, text) { s.log.push({ kind, text, round: s.round + 1 }); }
-  function newGame(scenario) {
+  // Domain objects own their invariants; the public pure functions below keep
+  // serializable snapshots for local play, server authority and saved rooms.
+  class StartingResources {
+    static total = 9;
+    static minimum = 1;
+    static validate(resources) {
+      requireThat(resources && typeof resources === 'object' && !Array.isArray(resources) && Object.keys(resources).length === 3 && Object.keys(RESOURCES).every(k => Object.hasOwn(resources,k)), '請分配物資、技術與預算。');
+      requireThat(Object.values(resources).every(n => Number.isInteger(n) && n >= StartingResources.minimum), '每種資源至少 1 點，請使用整數。');
+      requireThat(Object.values(resources).reduce((a,b)=>a+b,0) === StartingResources.total, '起始資源合計必須為 9 點。');
+      return {...resources};
+    }
+  }
+  class CardDeck {
+    constructor(state) { this.state = state; }
+    draw(index) {
+      const state = this.state;
+      if (state.hands[index].length >= 7) return null;
+      if (!state.deck.length) { state.deck = shuffle(state.discard); state.discard = []; }
+      if (!state.deck.length) return null;
+      const card = state.deck.pop(); state.hands[index].push(card); return card;
+    }
+    discard(index,id) {
+      const position = this.state.hands[index].indexOf(id);
+      requireThat(position >= 0, '手上沒有這張牌');
+      this.state.hands[index].splice(position,1); this.state.discard.push(id);
+    }
+  }
+  function newGame(scenario, options = {}) {
     requireThat(Object.hasOwn(SCENARIOS, scenario), '請選擇有效劇本。');
     const state = { version: VERSION, scenario, phase: 'playing', round: 0, activeRole: 0, turnsDone: [false, false, false], placements: [], holdings: ROLES.map(r => copy(r.resources)), metrics: [4, 4, 4], acted: [false, false, false], used: [], pending: null, offerCount: 0, tradeCount: 0, currentProtection: false, nextProtection: false, interrupted: false, log: [], rounds: [], notes: ['', '', ''], preAnswers: null, postAnswers: null, reflection: '' };
     if (SCENARIOS[scenario].competitive) Object.assign(state, { competitive:true, rolled:false, dice:null, event:null, scores:[0,0,0], partnerships:[], buildings:[], collapsed:false, notes:Array(6).fill(''), holdings:ROLES.map(r => ({m:2,t:2,b:2,[r.specialty]:5})) });
@@ -54,6 +86,9 @@
       state.deck = shuffle(Array.from({length:9},()=>projects(state).map(p=>p.id)).flat());
       for (let deal=0;deal<3;deal++) for(let i=0;i<3;i++) state.hands[i].push(state.deck.pop());
       state.tradeAttempts = [0,0,0];
+      state.allocationPending = [...new Set(options.allocationRoles || [])];
+      state.allocationPending.forEach(roleIndex);
+      state.allocationPending.forEach(id => { state.holdings[roleIndex(id)] = {m:3,t:3,b:3}; });
     }
     return state;
   }
@@ -66,10 +101,14 @@
     for(let i=result.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
     return result;
   }
-  function drawCard(s,i) {
-    if (s.hands[i].length >= 7) return;
-    if (!s.deck.length) { s.deck=shuffle(s.discard); s.discard=[]; }
-    if (s.deck.length) s.hands[i].push(s.deck.pop());
+  function allocate(s, actor, resources) {
+    playing(s); const i = roleIndex(actor);
+    requireThat(s.cardMode && s.round === 0 && !s.rolled && s.allocationPending?.includes(actor), '起始配給已確認，不能再次修改。');
+    const allocation = StartingResources.validate(resources), n = copy(s);
+    n.holdings[i] = allocation;
+    n.allocationPending = n.allocationPending.filter(id => id !== actor);
+    addLog(n,'allocation',ROLES[i].name + '已完成起始配給。');
+    return n;
   }
   function viewFor(s,actor) {
     if (!s) return s;
@@ -133,7 +172,7 @@
     const p = projects(s).find(x => x.id === id), i = roleIndex(actor), n = copy(s);
     for (const [k, v] of Object.entries(p.cost)) n.holdings[i][k] -= v;
     n.acted[i] = true; n.used.push(id);
-    if(n.cardMode) { n.hands[i].splice(n.hands[i].indexOf(id),1); n.discard.push(id); }
+    if(n.cardMode) new CardDeck(n).discard(i,id);
     if (id === 'cooperate') n.nextProtection = true;
     else if (id !== 'build') n.metrics[p.metric] = Math.min(6, n.metrics[p.metric] + p.amount);
     if (n.competitive) n.scores[i] += 2;
@@ -206,11 +245,12 @@
   }
   function roll(s, actor, expectedRound, faceSource = randomFace) {
     playing(s, expectedRound); requireThat(s.competitive && !s.rolled, '本輪已擲骰。');
+    requireThat(!s.allocationPending?.length, '請等三國完成起始配給。');
     requireThat(currentActor(s) === actor, '請由本輪先手擲骰。'); requireThat(!s.pending,'請先處理交易。');
     const face = faceSource(); requireThat(Number.isInteger(face) && face >= 1 && face <= 6, '骰子結果無效。');
     const n = copy(s), key = ['m','m','t','t','b','b'][face-1]; n.dice = face; n.event = face-1; n.rolled = true;
     ROLES.forEach((r,i) => { n.holdings[i][r.specialty] += n.currentProtection ? 3 : 2; n.holdings[i][key] += 1; });
-    if(n.cardMode) ROLES.forEach((r,i)=>drawCard(n,i));
+    if(n.cardMode) { const deck = new CardDeck(n); ROLES.forEach((r,i)=>deck.draw(i)); }
     n.buildings.forEach(b => { n.holdings[roleIndex(b.actor)][b.resource] += 1; });
     addLog(n,'dice','擲出 '+face+'：'+EVENTS[face-1].name+'。各國本職補給 +'+(n.currentProtection?3:2)+'、'+RESOURCES[key]+' +1；既有建設收取產出。');
     return n;
@@ -224,7 +264,7 @@
     }
     return {reached, title:reached ? (s.interrupted ? '服務恢復，合作仍有下一步' : '共同守住了基本服務') : '還有需求，等待下一個方案', interrupted:s.interrupted};
   }
-  const api = { VERSION, viewFor, BUILD, ZONE_OWNERS, EVENTS, projects, totalRounds, roll, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
+  const api = { VERSION, StartingResources, CardDeck, allocate, viewFor, BUILD, ZONE_OWNERS, EVENTS, projects, totalRounds, roll, RESOURCES, ROLES, METRICS, SCENARIOS, PROJECTS, ZONES, newGame, currentActor, offer, accept, decline, project, projectReason, placementReason, placeProject, endTurn, shock, settle, note, outcome };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ISLAND_ENGINE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,10 +2,21 @@
   'use strict';
   const E = window.ISLAND_ENGINE, C = window.ISLAND_CONTENT, B = window.ISLAND_BOT, N = window.ISLAND_NET;
   const main = document.getElementById('main');
+  const GP = window.ISLAND_GAMEPLAY;
+  const actions = new GP.GameActionDispatcher(E);
+  const turns = new GP.TurnPresenter(E);
+  const allocationDraft = new GP.AllocationDraft();
+  const motion = window.ISLAND_UI ? new window.ISLAND_UI.MotionController({document,engine:E}) : null;
+  let allocationOwner = null, rollNotice = null, rollNoticeOpen = false;
   const sound = name => window.ISLAND_AUDIO?.play(name);
   // Compare confirmed state, not renders: polling and rejected requests stay silent.
   function soundTransition(before, after) {
     if (!before || !after || view === 'tutorial') return;
+    const owner=mode==='local'?(E.currentActor(after)||actor):selfRole;
+    const animationOwner=mode==='local'?(E.currentActor(before)||actor):selfRole;
+    motion?.capture(before,after,{owner:animationOwner,sessionKey:String(sessionEpoch)});
+    if(before.round!==after.round && rollNotice) { rollNotice=null; if(rollNoticeOpen) closeModal(); }
+    rollNotice=turns.rollReceipt(before,after,owner)||rollNotice;
     if (before.phase !== after.phase && after.phase === 'finished') { sound(E.outcome(after).reached ? 'victory' : 'finish'); return; }
     if (after.competitive && !before.rolled && after.rolled) { sound('dice'); return; }
     if (before.round !== after.round) { sound('event'); return; }
@@ -23,7 +34,7 @@
   let chosenMode = null, counterOfferId = null, localNotes = ['', '', ''], lastBotText = '', lobbyError = '';
   let sessionEpoch = 0;
   let selectedProject = null, selectedZone = null, tradeOpen = false, mobileMenuOpen = false;
-  const tutorialKey = 'island-tutorial-v4';
+  const tutorialKey = 'island-tutorial-v5';
   let onboardingOpen = false, tutorialMemory = false;
   let tutorialNode = null, tutorialReturn = 'home';
   function tutorialSeen() { if (tutorialMemory) return true; try { return ['completed', 'skipped'].includes(localStorage.getItem(tutorialKey)); } catch { return false; } }
@@ -31,7 +42,7 @@
   function startOnboarding() {
     if (busy) { notify('請等目前操作完成'); return; }
     clearTimeout(botTimer); tradeOpen = false; closeModal(); onboardingOpen = true;
-    const finish = completed => { rememberTutorial(completed ? 'completed' : 'skipped'); onboardingOpen = false; closeModal(); scheduleBot(); };
+    const finish = completed => { rememberTutorial(completed ? 'completed' : 'skipped'); onboardingOpen = false; closeModal(); render(false); scheduleBot(); };
     const node = window.ISLAND_ONBOARDING.mount({h,onExit:finish,liveRoom:!!room,returnLabel:game?'繼續遊玩':'返回首頁'});
     openModal('新手教學', node, null, null, () => { rememberTutorial('skipped'); onboardingOpen = false; scheduleBot(); });
   }
@@ -51,11 +62,11 @@
     const next = ['game', 'lobby', 'result'].includes(tutorialReturn) ? (game || room ? (room?.status === 'lobby' ? 'lobby' : 'game') : 'home') : tutorialReturn;
     view = next; render(true); scheduleBot();
   }
-  const projectProps = { supply: 'ship', repair: 'antenna', verify: 'search', cooperate: 'pact', build:'harbor' };
-  const projectNames = { supply: '配送', repair: '維修', verify: '查證', cooperate: '合作', build:'建設' };
+  const projectProps = Object.fromEntries([...E.PROJECTS,E.BUILD].map(project=>[project.id,project.piece]));
+  const projectNames = Object.fromEntries([...E.PROJECTS,E.BUILD].map(project=>[project.id,project.name]));
   const resourceProps = { m: 'crate', t: 'tools', b: 'coins' };
   const metricProps = ['home', 'signal', 'trust'];
-  const roleNames = { civil: '海港國', engineer: '工業國', partner: '商業國' };
+  const roleNames = Object.fromEntries(E.ROLES.map(role=>[role.id,role.name]));
   const roleLabels = { civil: '物資', engineer: '技術', partner: '預算' };
   const zoneProps = { harbor: 'harbor', city: 'home', relay: 'antenna', north: 'support', south: 'antenna', route: 'transfer' };
   const zoneNames = { harbor: '港口', city: '城鎮', relay: '主站', north: '支援', south: '副站', route: '轉運' };
@@ -88,28 +99,19 @@
     if (view === 'tutorial' && main.firstChild === tutorialNode) return;
     const screens = { tutorial: () => tutorialNode, welcome: welcomeView, lobby: lobbyView, home: homeView, game: game ? (game.phase === 'finished' ? resultView : gameView) : homeView, guide: guideView, sources: sourcesView, quiz: quizView, result: resultView };
     main.replaceChildren((screens[view] || homeView)());
+    if (!rollNotice && !onboardingOpen) motion?.flush(main);
     document.body.classList.toggle('board-mode', view === 'tutorial' || (view === 'game' && game && game.phase === 'playing'));
     document.body.classList.toggle('tutorial-mode', view === 'tutorial');
     document.querySelectorAll('[data-view]').forEach(b => { const selected = b.dataset.view === view; b.classList.toggle('active', selected); if (selected) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (focus) { main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
     if (window.ISLAND_ONBOARDING && view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) queueMicrotask(() => { if (view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) startTutorial(); });
+    if (rollNotice && !rollNoticeOpen && !onboardingOpen && view==='game' && !tradeOpen) queueMicrotask(() => { if(rollNotice && !rollNoticeOpen && !onboardingOpen && !tradeOpen && view==='game') showRollReceipt(); });
     if (tradeOpen && game && game.phase === 'playing') openModal('資源交換', tradePanel(), null, null, () => { tradeOpen = false; });
   }
   function shell(...children) { return h('div', { class: 'shell page' }, children); }
   function head(eyebrow, title, description, action) { return h('div', { class: 'screen-head' }, h('div', {}, p(eyebrow, 'eyebrow'), h('h1', {}, title), p(description)), action); }
-  function newDraft(from = actor) {
-    const other=E.ROLES.find(r=>r.id!==from), giveKey=role(from).specialty;
-    return {from,to:other.id,giveKey,giveQty:1,wantKey:giveKey==='b'?'m':'b',wantQty:1};
-  }
-  function draftReason(d = draft) {
-    if(!d) return '請選擇交換內容。';
-    if(d.giveKey===d.wantKey) return '請選擇不同種類的資源。';
-    if([d.giveQty,d.wantQty].some(q=>!Number.isInteger(q)||q<1||q>4)) return '每方數量需為 1–4。';
-    const i=E.ROLES.findIndex(r=>r.id===d.from), stock=game.holdings[i];
-    if(!stock || stock[d.giveKey]<d.giveQty) return '你交出的資源不足，請調整數量。';
-    if(game.cardMode && game.tradeAttempts[i]>=1) return '本回合已提出交易，請選牌或略過。';
-    return '';
-  }
+  function newDraft(from = actor) { return new GP.TradeDraft(E,from).value; }
+  function draftReason(d = draft) { return GP.TradeDraft.reason(E,game,d); }
   function recordTradeResult(before, after) {
     const offer = before?.pending;
     if (!offer || !after || after.pending || before.round !== after.round) return false;
@@ -123,7 +125,7 @@
     counterOfferId = null;
     return true;
   }
-  function startGame() { sessionEpoch++; clearTimeout(botTimer); game = E.newGame(scenario); actor = mode === 'single' ? selfRole : 'civil'; draft = newDraft(); selectedProject = null; selectedZone = null; counterOfferId = null; localNotes = Array(E.totalRounds(game)).fill(''); lastBotText = ''; tradeResult = null; tradeOpen = false; postAnswers = null; reflection = ''; navigate('game'); sound('event'); if (!tutorialSeen()) startTutorial(); else scheduleBot(); }
+  function startGame() { sessionEpoch++; clearTimeout(botTimer); game = E.newGame(scenario,{allocationRoles:mode==='single'?[selfRole]:E.ROLES.map(r=>r.id)}); allocationOwner=null; rollNotice=null; rollNoticeOpen=false; actor = mode === 'single' ? selfRole : 'civil'; draft = newDraft(); selectedProject = null; selectedZone = null; counterOfferId = null; localNotes = Array(E.totalRounds(game)).fill(''); lastBotText = ''; tradeResult = null; tradeOpen = false; postAnswers = null; reflection = ''; navigate('game'); sound('event'); if (!tutorialSeen()) startTutorial(); else scheduleBot(); }
   function scenarioSelect() {
     const s = h('select', { id: 'scenario-select', 'aria-label': '選擇難度', onchange: e => { scenario = e.target.value; } }, Object.entries(E.SCENARIOS).filter(([key]) => key.startsWith('cards')).map(([key]) => h('option', { value: key }, key === 'cards' ? '一般' : '挑戰')));
     s.value = scenario; return s;
@@ -139,21 +141,20 @@
       E.ZONES.map(z => h('span', {class:'home-model', 'data-zone':z.id}, piece(zoneProps[z.id]))));
   }
   function homeView() {
-    return h('div', { class: 'shell page mode-screen' },
-      h('div', {class:'mode-cover'}, h('div', {class:'mode-copy'}, h('h1', {}, '島嶼韌性')), homeBoard()),
-      h('div', { class: 'mode-grid', 'aria-label':'遊戲模式' }, [['single', '單人'], ['online', '連線'], ['local', '同桌']].map(([id, name]) => h('button', { type: 'button', class: 'mode-card' + (chosenMode === id ? ' selected' : ''), 'data-mode': id, 'aria-pressed':chosenMode === id, disabled: busy, onclick: () => { if (id === 'single') { const go = () => { detachRoom(); mode = 'single'; chosenMode = 'single'; selfRole = 'civil'; preAnswers = null; startGame(); }; if (game || room) confirmReset(go); else go(); } else { chosenMode = id; lobbyError = ''; render(false); } } }, name))),
-      chosenMode && h('section', { class: 'mode-options', 'aria-label':'開始遊戲' },
-        h('details', {class:'game-setup-options', open:setupExpanded, ontoggle:e => { setupExpanded = e.currentTarget.open; }}, h('summary', {}, '設定'), chosenMode !== 'local' && [h('p', {}, '選角色'), rolePicker()], h('label', {for:'scenario-select'}, '難度'), scenarioSelect()),
-        chosenMode === 'online' ? roomEntry() : h('div', { class: 'setup-actions' }, btn('開始', () => { const go = () => { detachRoom(); mode = chosenMode; selfRole = setupRole; preAnswers = null; startGame(); }; if (game || room) confirmReset(go); else go(); }, 'primary', busy)),
-        chosenMode && p(chosenMode === 'single' ? '與兩位電腦玩家合作。' : chosenMode === 'local' ? '共用一台裝置，輪流操作。' : '最多三人，各用自己的裝置。', 'small')),
-      lobbyError && p(lobbyError, 'room-error'),
-      (game || room) && h('div', { class: 'setup-actions' }, btn('繼續目前進度', () => navigate(room?.status === 'lobby' ? 'lobby' : 'game'), 'secondary')),
-      room && h('div', {class:'setup-actions'}, btn('離桌', leaveRoom, 'text', busy)),
-      credential && !room && h('div', { class: 'setup-actions' }, btn('重連房間 ' + credential.code, restoreRoom, 'secondary', busy), btn('忘記房間', () => { N.remember(null); credential = null; render(false); }, 'text')),
-      h('div', { class: 'setup-actions home-secondary' }, btn('教學',startTutorial,'text',busy), btn('規則', () => navigate('guide'), 'text'), btn('課前測驗', () => { const go = () => { detachRoom(); mode = 'local'; game = null; quizType = 'pre'; quizValues = []; navigate('quiz'); }; if (game || room) confirmReset(go); else go(); }, 'text', busy)));
+    const modeButtons = [['single','單人'],['online','連線'],['local','同桌']].map(([id,name])=>h('button',{type:'button',class:'mode-card'+(chosenMode===id?' selected':''),'data-mode':id,'aria-pressed':chosenMode===id,disabled:busy,onclick:()=>{
+      if(id==='single') { const go=()=>{detachRoom();mode='single';chosenMode='single';selfRole='civil';preAnswers=null;startGame();}; if(game||room)confirmReset(go);else go(); }
+      else {chosenMode=id;lobbyError='';render(false);}
+    }},name));
+    const options=chosenMode&&chosenMode!=='single'&&h('section',{class:'mode-options','aria-label':'開始遊戲'},
+      h('details',{class:'game-setup-options',open:setupExpanded,ontoggle:e=>{setupExpanded=e.currentTarget.open;}},h('summary',{},'設定'),chosenMode!=='local'&&[p('選國家'),rolePicker()],h('label',{for:'scenario-select'},'難度'),scenarioSelect()),
+      chosenMode==='online'?roomEntry():h('div',{class:'setup-actions'},btn('開始',()=>{const go=()=>{detachRoom();mode=chosenMode;selfRole=setupRole;preAnswers=null;startGame();};if(game||room)confirmReset(go);else go();},'primary',busy)),
+      p(chosenMode==='local'?'共用一台裝置，輪流操作。':'最多三人，各用自己的裝置。','small'));
+    const resume=[(game||room)&&btn('繼續目前進度',()=>navigate(room?.status==='lobby'?'lobby':'game'),'secondary'),room&&btn('離桌',leaveRoom,'text',busy),credential&&!room&&[btn('重連房間 '+credential.code,restoreRoom,'secondary',busy),btn('忘記房間',()=>{N.remember(null);credential=null;render(false);},'text')]];
+    const secondary=[btn('教學',startTutorial,'text',busy),btn('規則',()=>navigate('guide'),'text'),btn('課前測驗',()=>{const go=()=>{detachRoom();mode='local';game=null;quizType='pre';quizValues=[];navigate('quiz');};if(game||room)confirmReset(go);else go();},'text',busy)];
+    return new window.ISLAND_UI.HomeView({h,board:window.ISLAND_BOARD,piece}).render({modeButtons,options,secondary,resume:h('div',{class:'setup-actions'},resume),error:lobbyError&&p(lobbyError,'room-error')});
   }
   function rolePicker() {
-    return h('div', { class: 'role-picker', 'aria-label': '選擇角色' }, E.ROLES.map(r => h('button', { type: 'button', class: 'role-choice' + (setupRole === r.id ? ' selected' : ''), 'data-role': r.id, disabled: busy, 'aria-label':r.name + '，' + costLabel(r.resources), 'aria-pressed': setupRole === r.id, onclick: () => { setupRole = r.id; render(false); } }, roleLabels[r.id])));
+    return h('div', { class: 'role-picker', 'aria-label': '選擇角色' }, E.ROLES.map(r => h('button', { type: 'button', class: 'role-choice' + (setupRole === r.id ? ' selected' : ''), 'data-role': r.id, disabled: busy, 'aria-label':r.name + '，每輪'+E.RESOURCES[r.specialty]+'補給 +2', 'aria-pressed': setupRole === r.id, onclick: () => { setupRole = r.id; render(false); } }, roleLabels[r.id])));
   }
   function roomEntry() {
     const input = h('input', { class: 'room-input', id: 'room-code-input', 'aria-label': '房號', placeholder: '輸入房號', maxlength: 10, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, required: true });
@@ -161,7 +162,7 @@
       h('form', { class: 'room-form', onsubmit: e => { e.preventDefault(); enterRoom('join', input.value.trim().toUpperCase()); } }, input, h('button', { type: 'submit', class: 'button secondary', disabled: busy }, '加入')),
       p('新房主選席；加入者自動入空席。', 'small'));
   }
-  function detachRoom() { sessionEpoch++; clearTimeout(pollTimer); clearTimeout(botTimer); room = null; credential = null; connected = false; busy = false; syncing = false; closeModal(); N.remember(null); tradeResult = null; draft = null; }
+  function detachRoom() { rollNotice=null; allocationOwner=null; motion?.destroy(); sessionEpoch++; clearTimeout(pollTimer); clearTimeout(botTimer); room = null; credential = null; connected = false; busy = false; syncing = false; closeModal(); N.remember(null); tradeResult = null; draft = null; }
   async function enterRoom(action, code) {
     if (busy) return;
     if (room) { notify('請先回到目前房間，再離桌。'); return; }
@@ -185,16 +186,19 @@
     } catch (e) {
       if (epoch !== sessionEpoch) return;
       lobbyError = e.message; connected = false;
-      if ([401,403,404,410].includes(e.status)) clearInvalidRoom();
+      if (isTerminalRoomError(e)) clearInvalidRoom();
     } finally { if (epoch === sessionEpoch) { busy = false; render(false); schedulePoll(); } }
   }
+  function isTerminalRoomError(error) { return error.code==='RULES_CHANGED'||[401,403,404,410].includes(error.status); }
   function clearInvalidRoom() {
+    rollNotice=null; allocationOwner=null; motion?.destroy();
     sessionEpoch++; busy = false; syncing = false;
     room = null; game = null; credential = null; mode = 'local'; connected = false;
     tradeOpen = false; counterOfferId = null; selectedProject = null; selectedZone = null;
     closeModal(); clearTimeout(pollTimer); N.remember(null); if (view !== 'tutorial') view = 'home'; render(false);
   }
   function applyRoom(next, navigateRoom = false) {
+    if(next.game?.version && E.VERSION && next.game.version!==E.VERSION) { lobbyError='遊戲規則已更新，請重新整理並建立新房間。';clearInvalidRoom();return; }
     if (room && next.code === room.code && next.revision < room.revision) return;
     const changed = !room || next.code !== room.code || next.revision !== room.revision;
     const wasLobby = !room || room.status === 'lobby';
@@ -208,7 +212,7 @@
       else if (!draft || draft.from !== selfRole) draft = newDraft(selfRole);
       if (counterOfferId && counterOfferId !== game?.pending?.id) counterOfferId = null;
       tradeOpen = !!game && game.phase === 'playing' && keepTrade;
-      if (!tradeOpen && !mobileMenuOpen) closeModal();
+      if (!tradeOpen && !mobileMenuOpen && !rollNoticeOpen) closeModal();
     }
     if (view !== 'tutorial' && (navigateRoom || (wasLobby && next.status !== 'lobby') || (view === 'lobby' && next.status !== 'lobby'))) view = next.status === 'lobby' ? 'lobby' : 'game';
     if (changed || navigateRoom) render(false);
@@ -221,11 +225,11 @@
       const result = await N.request('/' + cred.code, { token: cred.token });
       if (epoch !== sessionEpoch) return;
       const wasConnected = connected; applyRoom(result.room); if (!wasConnected) render(false);
-      if (botActor() && room.status === 'playing') await command({ type: 'botStep' }, '', true);
+      if (!rollNotice && botActor() && room.status === 'playing') await command({ type: 'botStep' }, '', true);
     } catch (e) {
       if (epoch !== sessionEpoch) return;
       connected = false;
-      if ([401,403,404,410].includes(e.status)) { lobbyError = e.message; clearInvalidRoom(); }
+      if (isTerminalRoomError(e)) { lobbyError = e.message; clearInvalidRoom(); }
       render(false);
     } finally { if (epoch === sessionEpoch) { syncing = false; schedulePoll(); } }
   }
@@ -247,31 +251,16 @@
   }
   function connectionBadge() { return h('span', { class: 'connection-status', 'data-state': connected ? 'connected' : 'offline', role: 'status' }, connected ? '已同步' : '重連中'); }
   function owns(id) { return mode === 'local' || selfRole === id; }
-  function canAct() { return !busy && (mode !== 'online' || connected) && owns(E.currentActor(game)); }
+  function canAct() { return !game?.allocationPending?.length && !rollNotice && !busy && (mode !== 'online' || connected) && owns(E.currentActor(game)); }
   function botActor() {
-    if (!game || game.phase !== 'playing' || mode === 'local') return null;
+    if (!game || game.phase !== 'playing' || game.allocationPending?.length || mode === 'local') return null;
     const id = game.pending ? game.pending.to : E.currentActor(game);
     if (!id) return null;
     return mode === 'single' ? (id === selfRole ? null : id) : room?.seats.find(s => s.role === id)?.kind === 'bot' ? id : null;
   }
-  function closeModal() { mobileMenuOpen = false; document.getElementById('modal-root').replaceChildren(); document.body.classList.remove('modal-open'); }
-  function localAction(state, who, action) {
-    const a = action;
-    if (a.type === 'roll') return E.roll(state,who,a.round ?? state.round);
-    if (a.type === 'project') return E.placeProject(state, who, a.projectId, a.zoneId, a.round ?? state.round);
-    if (a.type === 'endTurn') return E.endTurn(state, who, a.round ?? state.round);
-    if (a.type === 'settle') return E.settle(state, a.round ?? state.round);
-    if (a.type === 'offer') return E.offer(state, { ...a, from: who });
-    if (a.type === 'accept') return E.accept(state, a.offerId);
-    if (a.type === 'decline') return E.decline(state, a.offerId, false);
-    if (a.type === 'counter') return E.offer(E.decline(state, a.offerId, true), { ...a, from: who });
-    throw new Error('無法執行此動作。');
-  }
-  function onlineAction(action, revision) {
-    const { round, giveKey, giveQty, wantKey, wantQty, to, ...rest } = action;
-    if (action.type === 'offer' || action.type === 'counter') return { ...rest, revision, ...(action.type === 'offer' ? {to} : {}), give:{key:giveKey,qty:giveQty}, want:{key:wantKey,qty:wantQty} };
-    return { ...rest, revision };
-  }
+  function closeModal() { mobileMenuOpen = false; rollNoticeOpen = false; document.getElementById('modal-root').replaceChildren(); document.body.classList.remove('modal-open'); }
+  function localAction(state,who,action) { return actions.local(state,who,action); }
+  function onlineAction(action,revision) { return actions.online(action,revision); }
   async function command(action, message = '', automatic = false) {
     if (view === 'tutorial' && !(automatic && mode === 'online' && action.type === 'botStep')) return false;
     if (busy) return false;
@@ -286,6 +275,7 @@
         if (message) notify(message); return true;
       } catch (e) {
         if (epoch !== sessionEpoch) return false;
+        if (isTerminalRoomError(e)) { lobbyError=e.message;clearInvalidRoom();notify(e.message);return false; }
         if (!automatic || e.status !== 409) notify(e.message);
         if (!e.status || e.status >= 500) connected = false;
         // Never replay an uncertain mutation. Fetch current state next.
@@ -307,10 +297,10 @@
   }
   function scheduleBot() {
     clearTimeout(botTimer);
-    if (onboardingOpen || view === 'tutorial' || mode !== 'single' || !botActor()) return;
+    if (rollNotice || game?.allocationPending?.length || onboardingOpen || view === 'tutorial' || mode !== 'single' || !botActor()) return;
     const epoch = sessionEpoch;
     botTimer = setTimeout(() => {
-      if (view === 'tutorial' || epoch !== sessionEpoch || mode !== 'single') return;
+      if (rollNotice || game?.allocationPending?.length || view === 'tutorial' || epoch !== sessionEpoch || mode !== 'single') return;
       const who = botActor(); if (!who) return;
       const a = B.choose(game, who, { humanRoles: [selfRole] });
       if (a.type === 'wait') return;
@@ -365,7 +355,7 @@
       const key=giving?'give':'want';
       return h('div',{class:'exchange-tray'},h('strong',{},giving?'我交出':'我想要'),
         h('div',{class:'resource-choices'},Object.keys(E.RESOURCES).map(k=>h('button',{id:key+'-'+k,type:'button',class:'resource-choice'+(draft[key+'Key']===k?' selected':''),'aria-pressed':draft[key+'Key']===k,onclick:()=>updateTrade({[key+'Key']:k},key+'-'+k)},piece(resourceProps[k]),h('small',{},E.RESOURCES[k])))),
-        h('div',{class:'token-counter'},btn('−',()=>updateTrade({[key+'Qty']:draft[key+'Qty']-1}), 'counter-minus',draft[key+'Qty']<=1),token(draft[key+'Key'],draft[key+'Qty'],'large-token'),btn('+',()=>updateTrade({[key+'Qty']:draft[key+'Qty']+1}),'counter-plus',draft[key+'Qty']>=4)),giving&&p('你持有 '+own[draft.giveKey]+' '+E.RESOURCES[draft.giveKey],'small'));
+        h('div',{class:'token-counter'},btn('−',()=>updateTrade({[key+'Qty']:draft[key+'Qty']-1}), 'counter-minus',draft[key+'Qty']<=1),token(draft[key+'Key'],draft[key+'Qty'],'large-token'),btn('+',()=>updateTrade({[key+'Qty']:draft[key+'Qty']+1}),'counter-plus',draft[key+'Qty']>=4)),p(giving?'你持有 '+own[draft.giveKey]+' '+E.RESOURCES[draft.giveKey]:'對方庫存不公開','small trade-note'));
     };
     const invalid=draftReason();
     return h('section',{class:'prop-trade'},h('h3',{},'提出交換'),p('每回合可提案一次；對方自由接受或拒絕。','small'),
@@ -382,7 +372,8 @@
   function selectCard(id, moveFocus) {
     const pr=E.projects(game).find(p=>p.id===id), reason=cardReason(id);
     sound('card');
-    openModal(pr.name,[h('div',{class:'v4-card-detail'},h('img',{src:'./assets/cards/'+id+'.jpg',alt:pr.name+'物件照片',class:'card-detail-photo'}),p(pr.effect),p('成本：'+costLabel(pr.cost)),p('出牌繁榮 +2；確認後會自動交棒。','small')),reason&&p(reason,'trade-feedback')],reason?null:'選擇地圖位置',()=>{
+    const detail = window.ISLAND_UI ? new window.ISLAND_UI.CardView({h,costTokens,piece}).detail(pr,{holdings:game.holdings[E.ROLES.findIndex(r=>r.id===(mode==='local'?(E.currentActor(game)||actor):selfRole))],targets:turns.targets(pr),reason}) : h('div',{},p(pr.effect),p('可放：'+turns.targets(pr).map(z=>z.country+' '+z.name).join('、')));
+    openModal(pr.name,[detail],reason?null:'選擇地圖位置',()=>{
       selectedProject=id;selectedZone=null;render(false);
       if(moveFocus) document.querySelector('.map-slot.legal')?.focus({preventScroll:true});
     });
@@ -410,26 +401,22 @@
     const hint = game.competitive && !game.rolled ? (canAct() ? '先擲骰' : '等待先手擲骰') : game.pending ? (owns(game.pending.to) ? '回應交換' : '等待交換') : current && !owns(current) ? '等待' + roleNames[current] : selectedProject ? (validZone ? '確認放置' : '選落點') : !current ? '本輪結算' : acted ? '可結束回合' : noCard ? '先交換資源' : '選牌';
     return h('section', { class: 'map-stage', 'aria-label': '虛構多國群島遊戲板' },
       h('div', { class: 'world-board' }, (game.competitive ? window.ISLAND_BOARD?.createV3(h) : window.ISLAND_BOARD?.create(h)) || h('img', { class: 'board-map', src: './board-map.svg', alt: '三個虛構島嶼與六個功能區', draggable: false }),
-        game.cardMode && !game.rolled && canAct() && h('div',{class:'v4-dice-overlay'},h('div',{class:'v4-dice-prompt'},h('span',{class:'v4-dice-symbol','aria-hidden':true},'⚄'),h('strong',{},'第 '+(game.round+1)+' 輪'),p('擲骰領補給，抽 1 張牌'),btn('擲骰與抽牌',()=>command({type:'roll'},'已領補給；手牌未滿 7 張時抽 1 張')))), h('span', { class: 'map-hint', role: 'status' }, hint), h('div', { class: 'map-slots' }, E.ZONES.map(z => {
+        game.cardMode && !game.rolled && canAct() && h('div',{class:'v4-dice-overlay'},h('div',{class:'v4-dice-prompt'},h('span',{class:'v4-dice-symbol','aria-hidden':true},'⚄'),h('strong',{},'第 '+(game.round+1)+' 輪'),p('特產 +2、隨機補給 +1、抽 1 張'),p('同時決定輪末事件；點數不對應設施。','small'),btn('擲骰與抽牌',()=>command({type:'roll'},'已領補給；手牌未滿 7 張時抽 1 張')))), h('span', { class: 'map-hint', role: 'status' }, hint), h('div', { class: 'map-slots' }, E.ZONES.map(z => {
           const allowed = canAct() && !!selectedProject && !E.placementReason(game, E.currentActor(game), selectedProject, z.id, game.round);
           const placed = game.placements.filter(x => x.zone === z.id);
-          return h('button', { type: 'button', class: 'map-slot' + (allowed ? ' legal' : selectedProject ? ' blocked' : '') + (selectedZone === z.id ? ' selected' : '') + (placed.length ? ' occupied' : ''), 'data-zone': z.id, 'aria-pressed': selectedZone === z.id, 'aria-label': z.name + (selectedProject ? (allowed ? '，可放置' : '，不可放置') : '，查看區域') + (placed.length ? '，已有 ' + placed.length + ' 個道具' : ''), title: z.name, onclick: () => chooseZone(z.id), ondragover: e => { if (selectedProject && !E.placementReason(game, E.currentActor(game), selectedProject, z.id, game.round)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }, ondrop: e => { e.preventDefault(); if (selectedProject && e.dataTransfer.getData('text/plain') === selectedProject) chooseZone(z.id); } },
-            piece(zoneProps[z.id], 'site-piece'), h('span', { class: 'slot-name' }, zoneNames[z.id]), allowed && h('span', { class: 'landing-mark', 'aria-hidden': true }, selectedZone === z.id ? '✓' : '+'),
+          return h('button', { type: 'button', class: 'map-slot' + (allowed ? ' legal' : selectedProject ? ' blocked' : '') + (selectedZone === z.id ? ' selected' : '') + (placed.length ? ' occupied' : ''), 'data-zone': z.id, 'data-role': E.ROLES[E.ZONE_OWNERS[z.id]].id, 'aria-pressed': selectedZone === z.id, 'aria-label': z.name + (selectedProject ? (allowed ? '，可放置' : '，不可放置') : '，查看區域') + (placed.length ? '，已有 ' + placed.length + ' 個道具' : ''), title: z.name, onclick: () => chooseZone(z.id), ondragover: e => { if (selectedProject && !E.placementReason(game, E.currentActor(game), selectedProject, z.id, game.round)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }, ondrop: e => { e.preventDefault(); if (selectedProject && e.dataTransfer.getData('text/plain') === selectedProject) chooseZone(z.id); } },
+            piece(zoneProps[z.id], 'site-piece'), h('span', { class: 'slot-name' }, zoneNames[z.id]), allowed && h('span',{class:'slot-capability'},projectNames[selectedProject]), allowed && h('span', { class: 'landing-mark', 'aria-hidden': true }, selectedZone === z.id ? '✓' : '+'),
             placed.length ? h('span', { class: 'slot-pieces', 'aria-hidden': true }, placed.map(x => h('span', { class: 'placed-piece ' + (x.round === game.round + 1 ? 'current' : 'past'), 'data-role': x.actor, title: '第 ' + x.round + ' 輪 · ' + role(x.actor).name + ' · ' + E.projects(game).find(q => q.id === x.project).name }, piece(projectProps[x.project]), h('small', {}, x.round)))) : null);
         }))));
   }
   function clearSelection() {
     const id = selectedProject;
     selectedProject = null; selectedZone = null; render(false);
-    const card = id && document.getElementById('play-card-' + id);
+    const card = id && (document.querySelector('.v5-card[data-project="'+id+'"]') || document.getElementById('play-card-' + id));
     if (card && !card.disabled) card.focus({ preventScroll: true });
     else main.focus({ preventScroll: true });
   }
-  function placementEffect(pr,zone,who) {
-    const owner=zone && E.ROLES[E.ZONE_OWNERS[zone.id]], bonus=owner && owner.id!==who && game.partnerships.includes([who,owner.id].sort().join(':'));
-    const effect=pr.id==='build' ? (owner ? '下輪起每輪'+E.RESOURCES[owner.specialty]+' +1' : '下輪起取得當地特產') : pr.id==='cooperate' ? '下輪損失 −1、補給 +1' : E.METRICS[pr.metric]+' +2';
-    return '你繁榮 +'+(bonus?3:2)+' · '+effect+(bonus?' · 地主繁榮 +1':'');
-  }
+  function placementEffect(pr,zone,who) { return turns.placementEffect(game,pr,zone,who); }
   function placementDetail() {
     const zone = E.ZONES.find(x => x.id === selectedZone), pr = E.projects(game).find(x => x.id === selectedProject);
     if (!pr) return null;
@@ -443,9 +430,9 @@
     return h('section', { class: 'placement-preview ' + (zone ? 'placement-sheet' : 'placement-hint'), 'aria-label': '放置資訊' },
       h('div', { class: 'placement-content' },
         h('div', { class: 'selected-kit' }, piece(projectProps[pr.id]), h('strong', {}, projectNames[pr.id]), costTokens(pr.cost)),
-        p(game.competitive ? placementEffect(pr,zone,who) : pr.effect + '；可選位置效果相同。', 'card-detail-effect'), p(zone ? '放在' + zone.name + (game.competitive ? '（' + E.ROLES[E.ZONE_OWNERS[zone.id]].name + (pr.id === 'build' ? '，收入歸你' : '') + '）' : '') : '點棋盤虛線框，或選下方位置。', 'place-target'),
+        p(game.competitive ? placementEffect(pr,zone,who) : pr.effect + '；可選位置效果相同。', 'card-detail-effect'), p(zone ? '放在' + zone.name + (game.competitive ? '（' + E.ROLES[E.ZONE_OWNERS[zone.id]].name + (pr.id === 'build' ? '，收入歸你' : '') + '）' : '') : '亮起的是這張牌能使用的設施。' , 'place-target'),
         h('div', { class: 'compact-targets', 'aria-label': '選擇放置區域' }, E.ZONES.filter(z => !E.placementReason(game, who, pr.id, z.id, expectedRound)).map(z => {
-          const b = btn(zoneNames[z.id], () => chooseZone(z.id), 'secondary', busy);
+          const b = btn((game.competitive?E.ROLES[E.ZONE_OWNERS[z.id]].name+' · ':'')+zoneNames[z.id], () => chooseZone(z.id), 'secondary', busy);
           b.setAttribute('aria-label', z.name + '，選擇此處');
           b.setAttribute('aria-pressed', String(z.id === selectedZone)); return b;
         })), reason && p(reason, 'error')),
@@ -502,7 +489,7 @@
     const status = mode === 'online' && !connected ? '連線中斷' : busy ? '同步中' : game.pending ? (owns(game.pending.to) ? '收到提案' : '等待回應') : !current ? '本輪完成' : owns(current) ? (mode === 'local' ? roleNames[current] : '輪到你') : mode === 'single' ? '電腦回合' : '對方回合';
     const statusLabel = game.pending ? '等待' + roleNames[game.pending.to] + '回應交換提案' : current ? roleNames[current] + '的回合，' + status : status;
     return h('header', { class: 'play-topbar' }, h('span', { class: 'play-round', 'aria-label':'第' + (game.round + 1) + '輪，共' + E.totalRounds(game) + '輪' }, (game.round + 1) + ' / ' + E.totalRounds(game)), h('strong', { class: 'play-turn', role: 'status', 'aria-label':statusLabel }, status),
-      game.competitive && h('button',{id:'roll-dice',type:'button',class:'v3-dice',disabled:game.rolled || !canAct(),onclick:()=>command({type:'roll'},'本輪補給與事件已公開'), 'aria-label':game.rolled?'本輪骰子 '+game.dice:'擲骰決定補給與事件'},game.rolled ? [h('span',{class:'v3-die-face','data-face':game.dice,'aria-hidden':true},Array.from({length:9},(_,i)=>h('span',{'data-pip':i+1}))),h('span',{},String(game.dice))] : '擲骰'),
+      game.competitive && h('button',{id:'roll-dice',type:'button',class:'v3-dice',disabled:!game.rolled && !canAct(),onclick:()=>game.rolled?showDiceHelp():command({type:'roll'},'本輪補給與事件已公開'), 'aria-label':game.rolled?'本輪骰子 '+game.dice+'，查看補給與事件說明':'擲骰決定補給與事件'},game.rolled ? [h('span',{class:'v3-die-face','data-face':game.dice,'aria-hidden':true},Array.from({length:9},(_,i)=>h('span',{'data-pip':i+1}))),h('span',{},String(game.dice))] : '擲骰'),
       h('button', { id: 'mobile-more', type: 'button', class: 'play-menu', 'aria-label': '遊戲選單', onclick: showMobileMenu }, '選單'));
   }
 
@@ -524,7 +511,7 @@
   }
   function showMobileMenu() {
     const go = fn => () => { closeModal(); fn(); };
-    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v4.0.0 · 看手牌、選位置、出牌交棒。', 'small')]);
+    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v5.0.0 · 配給、抽牌、交換、出牌。', 'small')]);
     mobileMenuOpen = true;
   }
   function playInventory(owner) {
@@ -536,30 +523,49 @@
   function playHand() {
     const current=E.currentActor(game), owner=mode==='local'?(current||actor):selfRole, i=E.ROLES.findIndex(r=>r.id===owner);
     const cards=game.cardMode ? (game.hands?.[i]||[]) : E.projects(game).map(p=>p.id);
-    const canChoose=current===owner&&canAct()&&game.rolled&&!game.pending;
     const heading=game.pending?(owns(game.pending.to)?'收到交換提案':'等待交換回應'):!current?'本輪完成':current!==owner?'等待'+roleNames[current]:!game.rolled?'擲骰後抽牌':'你的手牌';
-    return h('section',{class:'play-hand','aria-labelledby':'hand-title'},h('div',{class:'play-hand-heading'},h('h2',{id:'hand-title'},heading),h('small',{},cards.length+' 張 · 牌庫 '+(game.deckCount ?? game.deck?.length ?? '—'))),
-      h('div',{class:'play-cards v4-hand'},cards.map((id,at)=>{
-        const pr=E.projects(game).find(p=>p.id===id),reason=cardReason(id);
-        return h('button',{id:'play-card-'+id+(at?'-'+at:''),type:'button',class:'play-card v4-card'+(reason?' is-unavailable':''),'data-project':id,'aria-label':pr.name+'，成本'+costLabel(pr.cost)+'，'+pr.effect,disabled:busy,onclick:()=>selectCard(id,true)},
-          h('strong',{class:'card-title'},pr.name),h('span',{class:'card-photo'},h('img',{src:'./assets/cards/'+id+'.jpg',alt:'',draggable:false})),h('span',{class:'play-card-effect'},id==='cooperate'?'下輪保護':id==='build'?'每輪產出 +1':E.METRICS[pr.metric]+' +2'),h('span',{class:'card-cost'},costTokens(pr.cost,game.holdings[i])));
-      })),cards.length===0&&p('手牌用完，下輪擲骰後抽牌。可先交易或略過。','small'));
+    return new window.ISLAND_UI.HandView({h,token,costTokens,btn,piece}).render({cards,projects:E.projects(game),holdings:game.holdings[i],heading,deckCount:game.deckCount??game.deck?.length??0,busy,onSelect:id=>selectCard(id,true),reason:cardReason,targets:pr=>turns.targets(pr)});
+  }
+  function allocationView() {
+    const pending=game.allocationPending||[], owner=mode==='local'?pending[0]:selfRole;
+    if (!pending.includes(owner)) return h('section',{class:'allocation-screen'},h('h1',{},'配給已確認'),p('等待其他國家完成起始資源分配。'),btn('選單',showMobileMenu,'secondary'));
+    if(allocationOwner!==owner) { allocationOwner=owner; allocationDraft.reset(); }
+    const stock=allocationDraft.resources, who=role(owner), total=allocationDraft.total;
+    const adjust=(key,delta)=>{ if(allocationDraft.adjust(key,delta)) {sound('resource');render(false);} };
+    return h('section',{class:'allocation-screen','aria-labelledby':'allocation-title'},
+      h('div',{class:'allocation-heading'},h('h1',{id:'allocation-title'},'安排起始資源'),p(who.name+'：共 9 點，每種至少 1 點。'),p('之後每輪仍會獲得'+E.RESOURCES[who.specialty]+'特產 +2。','small')),
+      h('div',{class:'allocation-presets'},btn('均衡 3／3／3',()=>{allocationDraft.reset();render(false);},'secondary',busy),btn('特產優先',()=>{allocationDraft.reset({m:2,t:2,b:2,[who.specialty]:5});render(false);},'secondary',busy)),
+      h('div',{class:'allocation-grid'},Object.keys(E.RESOURCES).map(key=>h('div',{class:'allocation-row','data-resource':key},piece(resourceProps[key]),h('strong',{},E.RESOURCES[key]),h('div',{class:'allocation-counter'},h('button',{type:'button','aria-label':'減少'+E.RESOURCES[key],disabled:busy||stock[key]<=1,onclick:()=>adjust(key,-1)},'−'),h('output',{'aria-label':E.RESOURCES[key]+'點數'},stock[key]),h('button',{type:'button','aria-label':'增加'+E.RESOURCES[key],disabled:busy||total>=9,onclick:()=>adjust(key,1)},'+'))))),
+      p(total===9?'已分配 9／9 點':'還有 '+(9-total)+' 點可分配','allocation-summary'),p('先減少一項，再把點數加到另一項。','allocation-help small'),
+      p('起手牌：'+(game.hands[E.ROLES.findIndex(r=>r.id===owner)]||[]).map(id=>projectNames[id]).join('、'),'allocation-hand'),
+      h('div',{class:'allocation-actions'},btn('確認配給，開始',()=>{actor=owner;command({type:'allocate',resources:allocationDraft.toJSON()});},'primary',busy||total!==9),btn('返回首頁',()=>navigate('home'),'secondary',busy)));
+  }
+  function showDiceHelp() {
+    openModal('骰子決定什麼？',[p(turns.diceExplanation(game)),p('先領特產補給 +2，再依骰面獲得額外資源；各國抽 1 張牌，手牌上限 7 張。'),h('div',{class:'dice-help-grid'},p('1／2：物資 +1'),p('3／4：技術 +1'),p('5／6：預算 +1')),p('點數不是地圖位置。出牌要看卡上可用的設施；事件損失等三國都完成後才結算。')]);
+  }
+  function showRollReceipt() {
+    if(!rollNotice) return;
+    const receipt=rollNotice;
+    const dismiss=()=>{rollNotice=null;rollNoticeOpen=false;render(false);scheduleBot();};
+    openModal('第 '+(receipt.round+1)+' 輪 · 骰出 '+receipt.face+'：'+receipt.event,[h('section',{class:'roll-receipt'},h('h3',{},'你收到的補給'),h('div',{class:'roll-income'},Object.entries(receipt.resources).map(([key,value])=>token(key,'+'+value))),p(receipt.drawn?'抽到 '+receipt.drawn+' 張牌，已加入手牌':'手牌已滿 7 張，本輪不補牌'),h('h3',{},'輪末才結算'),p(E.METRICS.map((name,i)=>name+' −'+receipt.losses[i]).join('、')),p('現在可交換一次，再出一張牌。點數不是地圖位置。','small'))],null,null,dismiss,'收下補給');
+    rollNoticeOpen=true;
   }
   function gameView() {
+    if(game.allocationPending?.length) return allocationView();
     const current = E.currentActor(game), owner = mode === 'local' ? current || actor : selfRole;
-    return h('div', {class:'game-surface' + (game.competitive ? ' v3-surface' : '')}, h('h1', {class:'sr-only'}, '島嶼韌性'),
+    return h('div', {class:'game-surface' + (game.competitive ? ' v3-surface v5-surface' : '')}, h('h1', {class:'sr-only'}, '島嶼韌性'),
       playHeader(owner),
       game.competitive && h('div',{class:'v3-statusband'},h('div',{class:'v3-scoreboard','aria-label':'各國繁榮'},E.ROLES.map((r,i)=>h('button',{type:'button',class:'v3-country' + (E.currentActor(game) === r.id ? ' is-current' : ''),'data-role':r.id,'aria-label':playerLabel(r.id)+'，繁榮 '+game.scores[i]+' 分',onclick:showPlayers},r.name,h('strong',{},game.scores[i]),h('small',{},'分')))),playEvent()),
       h('div', {class:'play-workspace'}, h('section', {class:'play-board-area'}, !game.competitive && playEvent(), worldBoard()),
         h('aside', {class:'play-command', 'aria-label':'卡牌與操作'}, playInventory(owner), h('div', {class:'play-command-body'}, selectedProject ? placementDetail() : playHand()), !selectedProject && turnControls())));
   }
 
-  function openModal(title, nodes, confirmText, onConfirm, onDismiss) {
+  function openModal(title, nodes, confirmText, onConfirm, onDismiss, closeLabel='返回地圖') {
     mobileMenuOpen = false;
     const root = document.getElementById('modal-root');
     if (!root.firstChild && document.activeElement !== document.body) { focusBeforeModal = document.activeElement; focusBeforeModalId = focusBeforeModal?.id; }
     const close = () => { mobileMenuOpen = false; root.replaceChildren(); document.body.classList.remove('modal-open'); if (onDismiss) onDismiss(); const returnTo = (focusBeforeModalId && document.getElementById(focusBeforeModalId)) || focusBeforeModal; if (returnTo?.isConnected) returnTo.focus({ preventScroll: true }); else main.focus({ preventScroll: true }); };
-    const dialog = h('div', { class: 'modal' + (nodes?.classList?.contains('prop-trade') ? ' trade-sheet' : ''), role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'modal-title', tabindex: -1 }, h('h2', { id: 'modal-title' }, title), nodes, h('div', { class: 'inline-actions' }, confirmText && btn(confirmText, () => { close(); onConfirm(); }), btn('返回地圖', close, 'secondary')));
+    const dialog = h('div', { class: 'modal' + (nodes?.classList?.contains('prop-trade') ? ' trade-sheet' : ''), role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'modal-title', tabindex: -1 }, h('h2', { id: 'modal-title' }, title), nodes, h('div', { class: 'inline-actions' }, confirmText && btn(confirmText, () => { close(); onConfirm(); }), btn(closeLabel, close, 'secondary')));
     if (nodes?.classList?.contains('prop-trade')) { const actions = nodes.querySelector('.trade-actions'); if (actions) dialog.querySelector('.inline-actions').prepend(actions); }
     const backdrop = h('div', { class: 'modal-backdrop', onkeydown: e => {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
@@ -587,10 +593,10 @@
   function table(headers, rows) { return h('div', { class: 'table-scroll' }, h('table', { class: 'game-table' }, h('thead', {}, h('tr', {}, headers.map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, rows.map(row => h('tr', {}, row.map(x => h('td', {}, x))))))); }
   function rulesNodes() {
     return [p('三個虛構國家：海港國擅長物資、工業國擅長技術、商業國擅長預算。單人點一次即開始；另外兩國由電腦操作。連線最多三人，同桌則共用裝置。手機直拿即可遊玩，也支援橫放。'),
-      h('h3',{},'每輪怎麼玩'),p('共六輪，每輪先手擲骰一次。每國本職補給 +2，骰子另讓各國取得一種資源 +1，並決定公開事件。你可以提出一次交易，再出一張手牌：點卡牌、選地圖位置、確認。確認出牌後自動交棒；三國都完成再結算。可以保留資源而不出牌。起手 3 張，擲骰後每國再抽 1 張（最多 7 張）；只能打出手上的牌，出牌進入棄牌區。建設可以在不同空位進行。'),
+      h('h3',{},'開局配給'),p('開局可將 9 點自由分配到物資、技術、預算，每種至少 1 點；預設 3／3／3，可直接確認。這不會改變國家每輪的特產補給。'),h('h3',{},'每輪怎麼玩'),p('共六輪，每輪先手擲骰一次。每國本職補給 +2，骰子另讓各國取得一種資源 +1，並決定公開事件。骰面 1／2 是物資、3／4 是技術、5／6 是預算；點數不是設施編號。你可以提出一次交易，再出一張手牌：點卡牌、選地圖位置、確認。確認出牌後自動交棒；三國都完成再結算。可以保留資源而不出牌。起手 3 張，擲骰後每國再抽 1 張（最多 7 張）；只能打出手上的牌，出牌進入棄牌區。建設可以在不同空位進行。'),
       h('h3',{},'清楚條件，自由交易'),p('你只知道自己的資源與手牌。選擇交出與取得的種類和數量，對方接受或拒絕；不會看到對方庫存。公平不等於固定一比一，而是條件清楚、雙方自願。'),h('h3',{},'合作，也要爭取自己的獲利'),p('每次出牌繁榮 +2。先與另一國成交，再於同輪到該國落點完成項目，雙方繁榮另各 +1。交易本身不加分，來回交換不會刷分。建設佔用落點，每國最多兩處；下輪起每輪取得該國特長資源 +1，可投資外國以補足自己缺少的資源。'),
       p('本作不代表 Fairtrade 商品認證；成交本身也不能證明現實交易已符合所有公平條件。'),
-      table(['卡牌','成本','效果'],[...E.PROJECTS,E.BUILD].map(x=>[x.name,costLabel(x.cost),x.effect])),
+      table(['卡牌','成本','可用設施','效果'],E.projects({cardMode:true,competitive:true}).map(x=>[x.name,costLabel(x.cost),turns.targets(x).map(z=>z.name).join('、'),x.effect])),
       h('h3',{},'贏的條件'),p('民生、通訊與信任初始 4、上限 6。任一項在結算歸零，全體失敗。六輪後三項都至少 2，繁榮分數最高的國家獲勝，可並列。因此只顧自己建設，可能讓所有人一起失敗。合作卡下一輪每項衝擊 −1、各國本職補給額外 +1，末輪停用。'),
       p('所有國家、骰子機率、損失與分數是教學設定。真實國際情勢請見事件與資料頁；遊戲勝負不是學習成績。單人與同桌進度在本頁，重新整理會清除；連線房間保留六小時。')];
   }
@@ -638,7 +644,7 @@
       h('details', { class: 'history-list' }, h('summary', {}, '查看完整協商過程'), h('ol', { class: 'log-list' }, game.log.map(e => h('li', { class: 'log-entry' }, '第' + e.round + '輪 · ' + e.text)))),
       p('結果只代表本教學模型的表現，不代表真實應變能力或課程分數。重新整理前請下載需要的紀錄。', 'section-note'));
   }
-  function guideText() { return ['島嶼韌性｜活動企劃 v4.0.0',...C.guide.flatMap(s=>[s.title,s.text]),...rulesNodes().map(n=>n.textContent),'資料來源',...C.sources.map(s=>s.org+' '+s.title+' '+s.url)].join('\n\n'); }
+  function guideText() { return ['島嶼韌性｜活動企劃 v5.0.0',...C.guide.flatMap(s=>[s.title,s.text]),...rulesNodes().map(n=>n.textContent),'資料來源',...C.sources.map(s=>s.org+' '+s.title+' '+s.url)].join('\n\n'); }
   function reportText() { return ['島嶼韌性｜本次協商紀錄', '規則 ' + E.VERSION + ' · ' + E.SCENARIOS[game.scenario].code, E.outcome(game).title, E.METRICS.map((n, i) => n + '：' + game.metrics[i] + '/6').join('；'), '\n每輪取捨', ...game.rounds.map(r => '第' + r.number + '輪：' + (localNotes[r.number - 1] || r.note || '未填寫')), '\n協商過程', ...game.log.map(e => '第' + e.round + '輪 · ' + e.text), '\n我的可執行行動', reflection || '未填寫', '\n概念檢視作答（選項索引從1起算）', '前測：' + (preAnswers ? preAnswers.map(v => v + 1).join('、') : '未作答'), '後測：' + (postAnswers ? postAnswers.map(v => v + 1).join('、') : '未作答'), '\n本紀錄來自原創教學模擬，不代表真實政策效果、國家現況或正式學習成績。'].join('\n'); }
   function download(name, text) { const blob = new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); notify('已準備下載檔案。'); }
   document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.view)));

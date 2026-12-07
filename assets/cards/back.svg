@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 252 352" fill="none">
+<title>島嶼韌性牌背</title>
+<rect x="3" y="3" width="246" height="346" rx="17" fill="#244d5c" stroke="#c7b283" stroke-width="6"/>
+<rect x="13" y="13" width="226" height="326" rx="11" stroke="#8da5a2" stroke-width="2"/>
+<path d="M29 49h38M29 49v38m156-38h40v38M29 265v38h38m116 0h40v-38" stroke="#c7b283" stroke-width="3"/>
+<path d="m36 33 183 286M36 319 219 33M22 176h208M126 23v306" stroke="#789591" stroke-opacity=".3"/>
+<circle cx="126" cy="176" r="84" fill="#2f5c68" stroke="#bdac81" stroke-width="2"/>
+<circle cx="126" cy="176" r="74" stroke="#92aaa3" stroke-dasharray="2 7"/>
+<path d="m77 147 50 71 49-71Z" stroke="#d4c298" stroke-width="3" stroke-dasharray="5 7"/>
+<path d="m56 129 22-15 22 15 2 29-23 13-22-14Z" fill="#a9ba8d" stroke="#e5d5aa" stroke-width="4"/>
+<path d="m153 128 22-12 21 15 2 26-22 16-23-16Z" fill="#99b2a6" stroke="#e5d5aa" stroke-width="4"/>
+<path d="m104 205 24-15 22 15 1 28-24 12-24-16Z" fill="#babb9d" stroke="#e5d5aa" stroke-width="4"/>
+<path d="m126 71-7 15h14ZM126 281l-7-15h14Z" fill="#d4c298"/>
+</svg>

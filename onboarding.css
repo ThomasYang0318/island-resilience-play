@@ -78,3 +78,36 @@
   .onboarding-example-card { width:75px; }
   .onboarding-copy .onboarding-note { margin-top:7px; }
 }
+
+/* v5: the guide uses its own examples; it never points at an obscured board. */
+.onboarding-resource { display:grid; gap:6px; justify-items:center; min-width:62px; padding:10px; border:1px solid #8ea3a7; border-radius:8px; background:#fff; font-size:.875rem; }
+.onboarding-resource strong { font-size:1.6rem; line-height:1; }
+.onboarding-example-site { display:flex; flex-direction:column; align-items:center; gap:9px; min-width:100px; padding:12px; border:2px dashed #698879; border-radius:12px; background:#d7e2d1; }
+.onboarding-example-site strong { font-size:1.25rem; }
+.onboarding-example-site small { font-size:.875rem; }
+.onboarding-example-site .onboarding-token { padding:5px 8px; }
+.onboarding-dice-result { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; flex:1 1 120px; }
+.onboarding-dice-result small { font-size:.875rem; line-height:1.45; text-align:center; }
+.onboarding-example-card { width:96px; }
+.onboarding-example-card small { font-size:.75rem; }
+.onboarding-example-art { min-height:0; overflow:hidden; margin:4px 0; border-radius:3px; }
+.onboarding-example-art img { width:100%; height:100%; min-height:0; object-fit:cover; }
+.onboarding-example-cost { display:flex; justify-content:space-between; gap:4px; width:100%; }
+.onboarding-top,.onboarding-actions { min-width:0; }
+.onboarding-progress { white-space:nowrap; }
+.onboarding-copy { overflow-wrap:anywhere; }
+.onboarding-scene { box-sizing:border-box; }
+@media (min-width:601px) and (min-height:451px) {
+  .onboarding-surface { padding:22px; gap:22px; }
+  .onboarding-body { grid-template-columns:minmax(240px,.95fr) minmax(0,1.3fr); }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  .onboarding-scene { gap:10px; }
+  .onboarding-resource { min-width:58px; }
+  .onboarding-relation,.onboarding-flow { min-height:160px; }
+  .onboarding-copy h2 { line-height:1.4; }
+}
+@media (orientation:landscape) and (max-height:450px) {
+  .onboarding-example-card { width:96px; }
+  .onboarding-example-site { min-width:80px; padding:8px; gap:6px; }
+}
