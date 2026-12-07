@@ -1,0 +1,30 @@
+/* Original board geometry. Terrain is decorative; the named pieces are buttons.
+   Keep the printed terrain quieter than the interactive building bases. */
+.terrain-map, .terrain-tiles, .sea-marks { position:absolute; inset:0; pointer-events:none; }
+.terrain-map { overflow:hidden; background:#2f6578; }
+.sea-marks { opacity:.22; background-image:repeating-linear-gradient(0deg,transparent 0 68px,#c1d8dc 69px 70px,transparent 71px 135px); mask-image:linear-gradient(90deg,#000,transparent 23%,transparent 86%,#000); }
+.terrain-tile { position:absolute; width:15%; height:29.5236%; transform:translate(-50%,-50%); filter:drop-shadow(0 1px 0 #204b5b66); }
+.terrain-face, .terrain-face::before { position:absolute; inset:0; clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+.terrain-face { background:#e8d4aa; }
+.terrain-face::before { content:''; inset:2.2%; background:var(--terrain-fill,#7f9b65); }
+.terrain-grove { --terrain-fill:#739367; }
+.terrain-field { --terrain-fill:#c9b879; }
+.terrain-meadow { --terrain-fill:#a4b783; }
+.terrain-pattern { position:absolute; inset:16%; display:block; opacity:.12; clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+.terrain-field .terrain-pattern { background:repeating-linear-gradient(20deg,transparent 0 9px,#756b37 10px 12px,transparent 13px 21px); }
+.terrain-grove .terrain-pattern { background:repeating-linear-gradient(110deg,transparent 0 16px,#315c40 17px 24px,transparent 25px 33px); }
+.terrain-meadow .terrain-pattern { border:2px solid #526f43; border-radius:50%; }
+.terrain-1 { left:30%; top:38.6364%; }
+.terrain-2 { left:41.25%; top:23.875%; }
+.terrain-3 { left:41.25%; top:53.3977%; }
+.terrain-4 { left:52.5%; top:38.6364%; }
+.terrain-5 { left:30%; top:68.1591%; }
+.terrain-6 { left:52.5%; top:68.1591%; }
+.terrain-7, .terrain-8, .terrain-9 { width:10%; height:19.6818%; }
+.terrain-7 { left:74%; top:22.7273%; }
+.terrain-8 { left:81.5%; top:12.8864%; }
+.terrain-9 { left:81.5%; top:32.5682%; }
+.terrain-10, .terrain-11, .terrain-12 { width:10.4%; height:20.4705%; }
+.terrain-10 { left:72.5%; top:72.7273%; }
+.terrain-11 { left:80.3%; top:62.4932%; }
+.terrain-12 { left:80.3%; top:82.9614%; }

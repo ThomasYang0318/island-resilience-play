@@ -1,0 +1,28 @@
+/* Persistent settings stay outside the re-rendered board. */
+.table-controls { position: fixed; z-index: 35; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.table-control { min-height: 44px; padding: 7px 12px; border: 1px solid #839fa2; border-radius: 8px; background: #163f4a; color: #f8edd3; font: 600 14px/1.25 system-ui, sans-serif; box-shadow: 0 3px 0 #102e36; }
+.site-header .shell { padding-right: 190px; }
+body.board-mode { padding-top: 54px; }
+body.board-mode .site-header { display: none; }
+.sound-panel { position: fixed; z-index: 90; top: calc(max(8px, env(safe-area-inset-top)) + 50px); right: max(12px, env(safe-area-inset-right)); width: min(300px, calc(100vw - 24px)); padding: 18px; max-height: calc(100dvh - 76px); overflow-y: auto; color: #17333c; background: #f8edd3; border: 2px solid #886347; border-radius: 12px; box-shadow: 0 8px 30px #0006; }
+.sound-panel[hidden], .orientation-note[hidden] { display: none; }
+.sound-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sound-panel button { min-height: 44px; min-width: 44px; border: 1px solid #647e80; color: #17333c; background: #fff8e9; border-radius: 7px; padding: 7px 12px; font: inherit; }
+.sound-panel label { display: flex; justify-content: space-between; margin-top: 16px; font-size: 16px; }
+.sound-panel input { width: 100%; height: 44px; accent-color: #163f4a; }
+.sound-panel p { font-size: 14px; line-height: 1.5; }
+.orientation-note { display: none; }
+.table-control:focus-visible, .sound-panel :focus-visible, .orientation-note button:focus-visible { outline: 3px solid #dbb665; outline-offset: 3px; }
+.card-detail-effect { margin: 6px 0; font-size: 14px; line-height: 1.4; }
+@media (max-width: 600px) and (orientation: portrait) {
+  body.board-mode .orientation-note:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 12px 0; padding: 6px 8px 6px 12px; border: 1px solid #829b99; border-radius: 8px; background: #163f4a; color: #f8edd3; font-size: 14px; }
+  .orientation-note button { min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; font-size: 20px; }
+  .site-header .shell { padding: 60px 12px 8px; flex-wrap: wrap; }
+  .nav { flex-wrap: wrap; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  body.board-mode { padding-top: 48px; }
+  .table-controls { top: max(2px, env(safe-area-inset-top)); }
+  .sound-panel { top: 50px; }
+}
+@media print { .table-controls,.sound-panel,.orientation-note { display: none !important; } body.board-mode { padding-top: 0; } }

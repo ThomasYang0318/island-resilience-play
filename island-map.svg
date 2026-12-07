@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="580" viewBox="0 0 600 580" fill="none">
+  <!-- Island Negotiation Table; original abstract resource illustration, not a geographic or infrastructure map. -->
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#315260" stroke-opacity=".32" stroke-width=".75"/></pattern>
+    <linearGradient id="land" x1="205" y1="150" x2="362" y2="405" gradientUnits="userSpaceOnUse"><stop stop-color="#C0E9D3"/><stop offset="1" stop-color="#78B59A"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="600" y2="580" gradientUnits="userSpaceOnUse"><stop stop-color="#173C4C"/><stop offset="1" stop-color="#0B2637"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#6EBEA2" stop-opacity=".15"/><stop offset="1" stop-color="#6EBEA2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="600" height="580" fill="url(#sea)"/>
+  <rect width="600" height="580" fill="url(#grid)"/>
+  <circle cx="302" cy="280" r="235" fill="url(#glow)"/>
+  <circle cx="302" cy="280" r="177" stroke="#5F8E8E" stroke-opacity=".3"/>
+  <circle cx="302" cy="280" r="223" stroke="#5F8E8E" stroke-opacity=".16"/>
+  <path d="M67 388C117 405 205 418 267 381C337 339 374 220 515 180" stroke="#81B2A8" stroke-opacity=".25" stroke-width="1.5"/>
+  <path d="M81 169C191 161 209 248 293 280C368 308 443 321 531 366" stroke="#81B2A8" stroke-opacity=".22" stroke-width="1.5"/>
+  <path d="M139 401C182 372 211 357 250 344M177 144C224 160 244 182 274 213M344 296C392 284 420 259 470 238" stroke="#B3DEC9" stroke-width="1.5" stroke-dasharray="5 6"/>
+  <path d="M351 123L367 143L366 170L352 196L346 228L329 261L318 291L301 321L286 353L267 384L247 411L225 434L214 424L214 397L225 363L234 330L245 294L257 261L272 230L285 202L303 171L322 149L339 136Z" fill="url(#land)"/>
+  <path d="M349 146L332 184L315 212L309 244L292 278L280 307L262 344L242 390" stroke="#4E8976" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".72"/>
+  <path d="M326 169L332 184L347 195M285 202L315 212L346 228M257 261L292 278L318 291M234 330L262 344L286 353M225 363L245 373L267 384" stroke="#588D79" stroke-opacity=".36"/>
+  <path d="M351 123L367 143L366 170L352 196L346 228L329 261L318 291L301 321L286 353L267 384L247 411L225 434L214 424L214 397L225 363L234 330L245 294L257 261L272 230L285 202L303 171L322 149L339 136Z" stroke="#DEEFE3" stroke-width="1.3"/>
+  <circle cx="276" cy="218" r="6" fill="#F2F6DC" stroke="#2D6558" stroke-width="2"/>
+  <circle cx="322" cy="290" r="6" fill="#F2F6DC" stroke="#2D6558" stroke-width="2"/>
+  <circle cx="249" cy="346" r="6" fill="#F2F6DC" stroke="#2D6558" stroke-width="2"/>
+  <circle cx="276" cy="218" r="14" stroke="#D1EDDC" stroke-opacity=".35"/>
+  <circle cx="322" cy="290" r="14" stroke="#D1EDDC" stroke-opacity=".35"/>
+  <circle cx="249" cy="346" r="14" stroke="#D1EDDC" stroke-opacity=".35"/>
+  <g transform="translate(111 96)">
+    <rect width="119" height="88" rx="9" fill="#263D3F" stroke="#A59465"/>
+    <path d="M42 27V40C42 46 76 46 76 40V27M42 34C42 40 76 40 76 34" stroke="#E8D7A6" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="59" cy="27" rx="17" ry="7" stroke="#E8D7A6" stroke-width="1.7"/>
+    <path d="M55 25H62M58 23V31" stroke="#E8D7A6" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="59.5" y="72" text-anchor="middle" fill="#E9DAB6" font-size="12" font-family="Arial,sans-serif" letter-spacing="2">BUDGET</text>
+  </g>
+  <g transform="translate(422 194)">
+    <rect width="119" height="88" rx="9" fill="#153746" stroke="#5B837E"/>
+    <path d="M58 17L65 18L66 23L72 26L77 24L81 30L77 34L77 40L81 44L77 50L71 48L66 51L65 56L58 57L56 51L51 48L46 50L42 44L46 40L46 34L42 30L46 24L51 26L56 23L58 17Z" stroke="#C2E8D4" stroke-width="1.6" stroke-linejoin="round" transform="translate(-2 -6)"/>
+    <circle cx="59.5" cy="31" r="7" stroke="#C2E8D4" stroke-width="1.7"/>
+    <text x="59.5" y="72" text-anchor="middle" fill="#C6DBDC" font-size="12" font-family="Arial,sans-serif" letter-spacing="2">ENGINEER</text>
+  </g>
+  <g transform="translate(73 360)">
+    <rect width="119" height="88" rx="9" fill="#193B50" stroke="#7399AC"/>
+    <path d="M41 25L59 16L78 25V44L59 54L41 44V25ZM41 25L59 35L78 25M59 35V54M50 21L69 30V39" stroke="#BED9EC" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="59.5" y="72" text-anchor="middle" fill="#D0E3F0" font-size="12" font-family="Arial,sans-serif" letter-spacing="2">MATERIALS</text>
+  </g>
+  <path d="M32 61V32H61M539 32H568V61M568 519V548H539M61 548H32V519" stroke="#6C9594" stroke-opacity=".5"/>
+  <text x="34" y="78" fill="#87AAA9" font-size="10" font-family="Arial,sans-serif" letter-spacing="2">THE NEGOTIATION TABLE</text>
+  <text x="567" y="523" text-anchor="end" fill="#87AAA9" font-size="10" font-family="Arial,sans-serif" letter-spacing="2">A LEARNING SIMULATION</text>
+  <path d="M441 422H463M452 411V433" stroke="#729C92" stroke-width="1.2"/>
+  <path d="M91 267H107M99 259V275" stroke="#729C92" stroke-opacity=".6" stroke-width="1.2"/>
+</svg>

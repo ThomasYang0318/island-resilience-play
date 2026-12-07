@@ -1,0 +1,265 @@
+/* v2.4 — the same painted wood / printed paper language outside the game board. */
+:root { --ink:#253e45; --navy:#285769; --navy-deep:#253e45; --paper:#f7f4ec; --surface:#fff; --teal:#385f67; --teal-dark:#294d56; --teal-pale:#e2e9e5; --mint:#dce6df; --muted:#52646b; --line:#b8c5c4; --radius:5px; --shadow:0 3px 0 #253e4529; --table-sea:#2f6578; --table-deep:#253e45; --table-paper:#f7f4ec; --table-wood:#c9b879; --table-brass:#839b84; --table-ink:#253e45; }
+body { background:#f7f4ec; }
+body.board-mode, body:has(.mode-screen), body:has(.lobby-screen), body:has(.tutorial-welcome) { background:#2f6578; background-image:none; }
+.site-header { background:#253e45; border-color:#587581; }
+.site-header > .shell { min-height:64px; }
+.brand { font-size:16px; letter-spacing:0; }
+.brand-mark { border:0; border-radius:0; color:#fff; }
+.nav a, .nav button { color:#edf2ed; }
+.table-control { border-color:#c1cece; border-radius:4px; background:#285769; color:#fff; box-shadow:none; }
+.table-control:focus-visible, .sound-panel :focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.footer { border-color:#bdc8c6; color:#52646b; }
+body:has(.mode-screen) .footer, body:has(.lobby-screen) .footer, body:has(.tutorial-welcome) .footer { color:#fff; border-color:#9bb0b5; }
+body:has(.mode-screen) .footer a, body:has(.lobby-screen) .footer a { color:#fff; }
+.mode-screen, .mode-screen.shell, .lobby-screen, .lobby-screen.shell { width:min(1120px,calc(100% - 48px)); max-width:1120px; padding-block:24px 30px; color:#fff; }
+.mode-cover { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); align-items:center; gap:36px; margin-bottom:24px; }
+.mode-copy { min-width:0; }
+.mode-copy h1, .tutorial-welcome .mode-copy h1 { margin:0 0 13px; color:#fff; font-size:clamp(28px,3.2vw,48px); font-weight:750; line-height:1.25; letter-spacing:0; text-align:left; }
+.mode-copy p, .tutorial-welcome .mode-copy p { max-width:26em; margin:0; color:#fff; font-size:16px; line-height:1.75; text-align:left; }
+.home-board { position:relative; width:100%; height:auto; aspect-ratio:25 / 11; border:1px solid #9ab0b3; border-radius:4px; background:#2f6578; box-shadow:0 3px 0 #3b5862; overflow:hidden; }
+.home-board > .board-map, .home-board > img { width:100%; height:100%; object-fit:contain; }
+.home-model { position:absolute; width:58px; height:58px; transform:translate(-50%,-50%); pointer-events:none; }
+.home-model > img { width:100%; height:100%; object-fit:contain; }
+.home-model[data-zone="harbor"] { left:29%; top:62%; }
+.home-model[data-zone="city"] { left:36%; top:26%; }
+.home-model[data-zone="relay"] { left:50%; top:61%; }
+.home-model[data-zone="north"] { left:77%; top:24%; }
+.home-model[data-zone="south"] { left:75%; top:75%; }
+.home-model[data-zone="route"] { left:12%; top:43%; }
+.mode-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:2px 0 5px; }
+.mode-screen .mode-card { font-size:16px; font-weight:650; display:flex; align-items:center; justify-content:center; min-height:52px; padding:8px 16px; border:1px solid #ced4cb; border-radius:4px; background:#f7f4ec; color:#253e45; box-shadow:0 2px 0 #c9b879; text-align:center; transform:none; }
+.mode-art, .mode-card[data-mode="online"] .mode-art, .mode-card[data-mode="local"] .mode-art { display:none; }
+.mode-name { color:#253e45; font-size:20px; font-weight:750; letter-spacing:0; }
+.mode-note { display:none; }
+.mode-card.selected, .mode-card[aria-pressed="true"] { outline:2px solid #fff; outline-offset:4px; transform:none; border-color:#253e45; }
+.mode-card:hover:not(:disabled) { transform:none; background:#fff; box-shadow:0 3px 0 #c9b879; }
+.mode-card:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+.mode-options { max-width:760px; margin-top:22px; padding-top:16px; border-color:#a8b9bb; }
+.mode-options h2 { margin-bottom:12px; color:#fff; font-size:16px; }
+.mode-options > p { color:#fff; }
+.role-choice, .role-choice.selected { min-height:52px; padding:6px 10px; border:1px solid #c2cecc; border-radius:4px; background:#285769; color:#fff; box-shadow:none; font-size:14px; }
+.role-choice img { width:30px; height:34px; }
+.role-choice.selected, .role-choice[aria-pressed="true"] { border:2px solid #253e45; background:#f7f4ec; color:#253e45; box-shadow:none; }
+.setup-actions { margin-top:16px; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button { min-height:44px; border-radius:4px; box-shadow:none; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button.primary { border-color:#253e45; background:#253e45; color:#fff; box-shadow:none; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button.secondary { border-color:#c8d3d1; background:#f7f4ec; color:#253e45; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button.text { border-color:transparent; background:transparent; color:#fff; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button:hover:not(:disabled) { background:#3b5159; color:#fff; }
+:is(.mode-screen,.lobby-screen,.tutorial-welcome) .button.text:hover:not(:disabled) { background:#285769; }
+.tutorial-welcome { max-width:1120px; padding-block:20px 28px; color:#fff; text-align:left; }
+.tutorial-welcome .mode-cover { margin-bottom:20px; }
+.tutorial-welcome > p { max-width:none; margin:0 0 12px; color:#fff; text-align:left; }
+.tutorial-welcome .tutorial-actions { justify-content:flex-start; margin:0; }
+.tutorial-welcome .tutorial-actions .button { min-width:160px; }
+.tutorial-welcome .button:focus-visible { outline-color:#fff; }
+.room-entry { gap:16px; }
+.room-form { padding:18px; border-color:#a6b9bb; border-radius:4px; background:#456570; box-shadow:none; }
+.room-form h2, .room-form h3, .room-form label, .room-form p { color:#fff; }
+.room-input, input.room-input { border-color:#c6d0cc; border-radius:4px; background:#f7f4ec; color:#253e45; }
+.lobby-head h1 { color:#fff; }
+.room-plaque { border-color:#b6c5c6; border-radius:4px; background:#f7f4ec; box-shadow:0 3px 0 #c9b879; color:#253e45; }
+.room-code, .room-subline { color:#253e45; }
+.room-copy { border-color:#9cadad; border-radius:4px; background:#e5ebe4; color:#253e45; box-shadow:none; }
+.lobby-seats { gap:16px; }
+.lobby-seat, .lobby-seat[data-role="engineer"], .lobby-seat[data-role="partner"], .lobby-seat.self { min-height:190px; border:1px solid #c3cfca; border-radius:4px; background:#f7f4ec; color:#253e45; box-shadow:0 3px 0 #c9b879; }
+.lobby-seat.self { border:2px solid #253e45; }
+.lobby-seat[data-state="empty"] { border:1px dashed #c7d2ce; background:#456570; color:#fff; box-shadow:none; }
+.seat-piece { width:65px; height:70px; filter:none; }
+.seat-role, .seat-status { color:#253e45; }
+.seat-badge, .seat-badge[data-kind="self"], .seat-badge[data-kind="host"] { border-color:#bccbc3; border-radius:3px; background:#dfe7df; color:#385249; }
+.lobby-message { color:#fff; }
+.connection-status { border-color:#b5c7bc; border-radius:4px; background:#466758; color:#fff; }
+.connection-dot { box-shadow:none; background:#e1ebe2; }
+/* Dialogs are printed sheets rather than thick wooden boxes. */
+.modal-backdrop { background:#1e323b99; backdrop-filter:none; }
+.modal { color:#253e45; background:#f7f4ec; border:1px solid #b7c4bf; border-radius:6px; box-shadow:0 5px 0 #30495380; }
+.modal h2, .modal h3, .modal .small, .modal .muted { color:#253e45; }
+.modal .button { min-height:44px; border-radius:4px; box-shadow:none; }
+.modal .button.primary { background:#253e45; color:#fff; border-color:#253e45; }
+.modal .button.secondary { background:#e2e9e4; color:#253e45; border-color:#8b9f9b; }
+.modal .button.text { color:#253e45; }
+.modal .button:focus-visible, .modal button:focus-visible { outline:3px solid #385f67; outline-offset:3px; }
+.modal .button:disabled { opacity:1; background:#d9dfdb; color:#66756e; border-color:#abb9b1; }
+.modal .partner-choice { border-color:#a6b8b1; border-radius:3px; background:#e7ebe4; color:#253e45; box-shadow:none; }
+.modal .partner-choice.selected { border:2px solid #253e45; background:#dce5db; box-shadow:none; }
+.modal .exchange-tray, .modal .exchange-tray[data-role] { border-color:#b3c1b7; border-radius:4px; background:#e3e8e1; color:#253e45; box-shadow:none; }
+.modal .exchange-tray > strong { color:#253e45; }
+.modal .resource-choice { border-color:#9bad9f; border-radius:3px; background:#f7f4ec; color:#253e45; box-shadow:none; }
+.modal .resource-choice.selected { outline:2px solid #253e45; background:#d9e3d8; }
+.modal .token-counter .button { border-color:#91a69e; background:#f7f4ec; color:#253e45; box-shadow:none; }
+.round-actions { margin:12px 0; padding:0; list-style:none; color:#253e45; font-size:16px; line-height:1.5; }
+.round-actions > li { margin:0 0 6px; padding:8px 10px; border-left:3px solid #7f9b65; background:#e7ece5; overflow-wrap:anywhere; }
+.round-actions > li:last-child { margin-bottom:0; }
+.round-actions strong { color:#253e45; }
+.round-actions .small { font-size:14px; }
+.sound-panel { border:1px solid #b1c2be; border-radius:5px; background:#f7f4ec; color:#253e45; box-shadow:0 4px 0 #253e4577; }
+.sound-panel button { background:#f7f4ec; border-color:#8b9f9b; color:#253e45; border-radius:4px; }
+.sound-panel :focus-visible { outline-color:#253e45; }
+/* The practice uses the same table geometry and real controls as the game. */
+.tutorial-surface .tutorial-topbar { justify-content:space-between; }
+.tutorial-surface .tutorial-heading { display:flex; align-items:center; gap:13px; flex:0 0 auto; }
+.tutorial-surface .tutorial-heading h1 { margin:0; color:#fff; font-size:16px; font-weight:700; line-height:1.3; letter-spacing:0; }
+.tutorial-surface .tutorial-tip { flex:1; max-width:none; margin:0; color:#fff; font-size:14px; line-height:1.35; }
+.tutorial-surface .tutorial-tip:focus { outline:0; }
+.tutorial-surface .tutorial-tip.error { color:#fff2dd; }
+.tutorial-surface .play-event { order:-1; }
+.tutorial-surface .map-stage { order:1; }
+.tutorial-surface .tutorial-inventory { display:flex; align-items:center; gap:10px; color:#253e45; }
+.tutorial-surface .tutorial-inventory > strong { font-size:14px; }
+.tutorial-surface .tutorial-inventory .prop-token { display:inline-flex; align-items:center; gap:2px; }
+.tutorial-surface .tutorial-inventory .prop-token img { width:24px; height:24px; }
+.tutorial-surface .tutorial-inventory .prop-token strong { font-size:16px; }
+.tutorial-surface .tutorial-command:not(:has(.play-actionbar)) { grid-template-columns:minmax(0,1fr); }
+.tutorial-surface .tutorial-summary { display:flex; align-items:center; gap:18px; min-height:154px; padding:18px 24px; border:1px solid #b3c3bb; border-radius:4px; background:#f7f4ec; color:#253e45; }
+.tutorial-surface .tutorial-summary > img { width:70px; height:70px; }
+.tutorial-surface .tutorial-summary > div { flex:1; min-width:0; }
+.tutorial-surface .tutorial-summary strong { font-size:18px; }
+.tutorial-surface .tutorial-summary p { margin:7px 0 0; font-size:16px; line-height:1.5; }
+.tutorial-surface .tutorial-result { display:flex; }
+.tutorial-surface .tutorial-result .button { min-height:44px; }
+.tutorial-surface .tutorial-exchange { display:grid; grid-template-columns:90px minmax(0,1fr) minmax(0,1fr) 110px; gap:12px; min-width:0; padding:8px; border:1px solid #b6c6bd; border-radius:4px; background:#f7f4ec; color:#253e45; }
+.tutorial-surface .tutorial-partner { display:flex; flex-direction:column; justify-content:center; gap:8px; }
+.tutorial-surface .tutorial-partner > strong { font-size:14px; text-align:center; }
+.tutorial-surface .tutorial-partner .button { min-height:44px; margin:0; padding:5px 8px; font-size:14px; }
+.tutorial-surface .tutorial-partner .button[aria-pressed="true"] { display:inline-flex; align-items:center; justify-content:center; gap:4px; border:2px solid #253e45; background:#d4e0d4; color:#253e45; }
+.tutorial-surface .tutorial-partner .button[aria-pressed="true"]::before { content:'✓'; font-size:14px; line-height:1; }
+.tutorial-surface .tutorial-exchange .exchange-tray { min-width:0; padding:5px 8px; border:1px solid #b9c9be; border-radius:3px; background:#e5ebe2; color:#253e45; box-shadow:none; }
+.tutorial-surface .tutorial-exchange .exchange-tray > strong { margin:0 0 5px; color:#253e45; font-size:14px; line-height:1.2; }
+.tutorial-surface .tutorial-exchange .resource-choices { gap:6px; }
+.tutorial-surface .tutorial-exchange .resource-choice { min-width:44px; min-height:44px; padding:2px; gap:0; border:1px solid #a5b7aa; border-radius:3px; background:#f7f4ec; color:#253e45; box-shadow:none; }
+.tutorial-surface .tutorial-exchange .resource-choice img { width:24px; height:24px; }
+.tutorial-surface .tutorial-exchange .resource-choice small { font-size:14px; }
+.tutorial-surface .tutorial-exchange .resource-choice.selected { border:2px solid #253e45; background:#d4e0d4; outline:none; }
+.tutorial-surface .tutorial-exchange .token-counter { margin-top:5px; gap:8px; }
+.tutorial-surface .tutorial-exchange .token-counter .button { min-width:44px; min-height:44px; margin:0; padding:5px; border:1px solid #92a99b; border-radius:3px; background:#f7f4ec; color:#253e45; box-shadow:none; }
+.tutorial-surface .tutorial-exchange .token-counter .prop-token { display:flex; align-items:center; gap:2px; }
+.tutorial-surface .tutorial-exchange .token-counter .prop-token img { width:25px; height:25px; }
+.tutorial-surface .tutorial-trade-submit { display:flex; align-items:center; }
+.tutorial-surface .tutorial-trade-submit .button { min-height:44px; width:100%; margin:0; padding:8px; font-size:14px; }
+.tutorial-surface .tutorial-focus { outline:2px solid #253e45; outline-offset:3px; box-shadow:0 0 0 5px #fff; }
+.tutorial-surface .tutorial-focus:focus-visible { outline:3px solid #fff; outline-offset:5px; box-shadow:0 0 0 3px #253e45; }
+.tutorial-surface .tutorial-focus::after { display:none; }
+.tutorial-surface .placement-actions > .button:only-child { grid-row:1 / -1; height:auto; align-self:center; min-height:48px; }
+/* Secondary setup is available without preceding the start action. */
+.game-setup-options { width:min(760px,100%); margin:10px auto; padding:0; border:1px solid #9bb1b5; border-radius:4px; color:#fff; }
+.game-setup-options > summary { color:#fff; min-height:44px; padding:10px 12px; font-size:14px; line-height:1.5; cursor:pointer; }
+.game-setup-options[open] { padding:0 10px 10px; }
+.game-setup-options[open] > summary { margin-inline:-10px; }
+.game-setup-options .setup-actions { margin-top:10px; }
+.mode-screen .mode-options { margin-top:14px; padding-top:12px; }
+.mode-screen .mode-options h2 { margin-bottom:10px; }
+.mode-screen .mode-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:900px) {
+  body:has(.mode-screen) .site-header, body:has(.tutorial-welcome) .site-header { display:none; }
+  body:has(.mode-screen) .table-controls, body:has(.tutorial-welcome) .table-controls { position:absolute; top:max(6px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right)); gap:5px; }
+  body:has(.mode-screen) .table-control, body:has(.tutorial-welcome) .table-control { min-height:44px; padding:6px 10px; font-size:14px; }
+  body:has(.mode-screen) .footer, body:has(.tutorial-welcome) .footer { display:none; }
+  .mode-screen, .mode-screen.shell, .lobby-screen, .lobby-screen.shell { width:calc(100% - 28px); padding-block:62px 18px; min-height:0; }
+  body:has(.tutorial-welcome) #main > .shell.page { width:calc(100% - 28px); min-height:0; padding:62px 0 18px; }
+  .mode-cover { display:block; margin:0 0 14px; }
+  .mode-cover .home-board { display:none; }
+  .mode-screen.shell { padding-top:12px; }
+  .mode-screen .mode-cover { min-height:44px; padding-right:156px; }
+  .mode-copy h1, .tutorial-welcome .mode-copy h1 { margin-bottom:8px; font-size:28px; line-height:1.25; }
+  .mode-copy p, .tutorial-welcome .mode-copy p { font-size:14px; line-height:1.5; }
+  .mode-screen .mode-grid { gap:8px; margin-top:0; padding:0 0 2px; }
+  .mode-screen .mode-card { min-height:48px; padding:7px 10px; }
+  .mode-name { font-size:16px; }
+  .mode-screen .setup-actions { gap:8px; margin-top:10px; }
+  .mode-screen .setup-actions .button { min-height:44px; margin:0; padding:7px 12px; font-size:14px; }
+  .mode-options { border:0; }
+  .mode-options > p { margin-bottom:8px; font-size:14px; }
+  .role-picker { gap:6px; }
+  .role-choice, .role-choice.selected { min-height:44px; padding:5px 7px; font-size:14px; }
+  .role-choice img { width:23px; height:27px; }
+  .tutorial-welcome { padding:0; }
+  .tutorial-welcome .tutorial-actions { display:flex; flex-direction:row; align-items:stretch; gap:8px; margin-top:18px; }
+  .tutorial-welcome .tutorial-actions .button { flex:1; width:auto; min-width:0; min-height:44px; font-size:14px; }
+  .room-entry { gap:10px; margin-top:12px; }
+  .room-form { padding:12px; }
+  .room-input, input.room-input { min-height:44px; padding:7px 9px; font-size:20px; }
+  .lobby-head { gap:8px; margin-bottom:16px; }
+  .lobby-head h1 { font-size:24px; }
+  .lobby-seats { gap:8px; }
+  .lobby-seat, .lobby-seat[data-role], .lobby-seat.self { min-height:140px; padding:12px 8px; }
+  .seat-piece { width:44px; height:48px; }
+  .seat-role { font-size:14px; }
+  .seat-status { font-size:14px; }
+  .modal-backdrop { padding:8px; }
+  .modal { max-height:calc(100dvh - 16px); border-radius:4px; padding:16px; }
+  .modal h2 { font-size:20px; }
+  .modal .inline-actions .button { min-height:44px; padding:7px 10px; font-size:14px; }
+}
+@media (orientation:landscape) and (max-height:550px), (orientation:portrait) and (max-width:900px) {
+  .tutorial-surface .tutorial-topbar { display:flex; flex-wrap:nowrap; gap:7px; }
+  .tutorial-surface .tutorial-heading { flex:0 0 auto; gap:0; }
+  .tutorial-surface .tutorial-heading h1 { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .tutorial-surface .tutorial-tip { flex:1; min-width:0; font-size:14px; line-height:1.25; }
+  .tutorial-surface .tutorial-tip small { font-size:14px; }
+  .tutorial-surface .tutorial-event { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; }
+  .tutorial-surface .tutorial-event .play-event-name { display:none; }
+  .tutorial-surface .tutorial-event .play-services { flex:1; justify-content:space-between; gap:8px; }
+  .tutorial-surface .tutorial-inventory { flex:0 0 auto; gap:5px; }
+  .tutorial-surface .tutorial-inventory > strong { display:none; }
+  .tutorial-surface .tutorial-inventory .prop-token img { width:19px; height:19px; }
+  .tutorial-surface .tutorial-inventory .prop-token strong { font-size:14px; }
+  .tutorial-surface .tutorial-summary { min-height:92px; gap:10px; padding:10px 12px; }
+  .tutorial-surface .tutorial-summary > img { width:42px; height:42px; }
+  .tutorial-surface .tutorial-summary strong { font-size:16px; }
+  .tutorial-surface .tutorial-summary p { font-size:14px; margin-top:5px; line-height:1.4; }
+  .tutorial-surface .tutorial-command:not(:has(.play-actionbar)) { grid-template-rows:auto; }
+  .tutorial-surface .play-actionbar > .button:only-child { grid-column:1 / -1; grid-row:1 / -1; }
+  .tutorial-surface .placement-actions > .button:only-child { grid-column:1 / -1; grid-row:1 / -1; min-height:44px; height:44px; align-self:center; }
+  .tutorial-surface .tutorial-exchange { grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 80px; gap:7px; padding:5px; }
+  .tutorial-surface .tutorial-exchange .exchange-tray { padding:4px 6px; }
+  .tutorial-surface .tutorial-exchange .resource-choices { gap:4px; }
+  .tutorial-surface .tutorial-exchange .token-counter { gap:4px; margin-top:4px; }
+  .tutorial-surface .tutorial-exchange .exchange-tray > strong { margin-bottom:3px; }
+  .tutorial-surface:is([data-stage="exchange"],[data-stage="pending"]) .play-workspace { grid-template-rows:44px minmax(0,1fr); }
+  .tutorial-surface:is([data-stage="exchange"],[data-stage="pending"]) .play-board-area { min-height:0; grid-template-rows:44px; }
+  .tutorial-surface:is([data-stage="exchange"],[data-stage="pending"]) .map-stage { display:none; }
+  .tutorial-surface:is([data-stage="exchange"],[data-stage="pending"]) .play-command { min-height:0; align-self:stretch; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; }
+  .tutorial-surface:is([data-stage="exchange"],[data-stage="pending"]) .play-command-body { min-height:0; overflow-y:auto; overflow-x:hidden; padding:3px; overscroll-behavior:contain; }
+  .tutorial-surface[data-stage="exchange"] .play-command { grid-template-rows:minmax(0,1fr); }
+  .tutorial-surface[data-stage="pending"] .play-actionbar { height:44px; }
+}
+@media (orientation:landscape) and (max-height:550px) {
+  .mode-screen, .mode-screen.shell, .lobby-screen, .lobby-screen.shell { padding-block:56px 14px; }
+  .mode-screen.shell { padding-top:8px; }
+  body:has(.tutorial-welcome) #main > .shell.page { padding-top:56px; }
+  .mode-cover { margin-bottom:10px; }
+  .mode-copy h1, .tutorial-welcome .mode-copy h1 { font-size:24px; }
+  .mode-copy p, .tutorial-welcome .mode-copy p { margin:0; font-size:14px; }
+  .mode-screen .setup-actions { margin-top:8px; }
+  .mode-screen .mode-options { display:grid; grid-template-columns:minmax(0,1fr) 140px; gap:8px 12px; align-items:start; margin-top:12px; padding-top:0; }
+  .mode-screen .mode-options .game-setup-options { margin:0; }
+  .mode-screen .mode-options > .setup-actions { margin:0; }
+  .mode-screen .mode-options > .setup-actions .button { width:100%; }
+  .mode-screen .mode-options > p, .mode-screen .mode-options > .room-entry { grid-column:1 / -1; }
+  .mode-screen .mode-options:has(.room-entry) { grid-template-columns:minmax(0,1fr); }
+}
+@media (orientation:portrait) and (max-width:900px) {
+  .tutorial-surface .play-board-area { grid-template-rows:44px auto; }
+  .tutorial-surface .tutorial-event .play-services { gap:5px; }
+  .tutorial-surface .tutorial-event .play-services img { display:none; }
+  .tutorial-surface .tutorial-result { flex-wrap:wrap; }
+  .tutorial-surface .tutorial-exchange { grid-template-columns:1fr 1fr; gap:8px; }
+  .tutorial-surface .tutorial-partner { grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:flex-start; }
+  .tutorial-surface .tutorial-partner .button { width:auto; min-width:80px; }
+  .tutorial-surface .tutorial-trade-submit { grid-column:1 / -1; }
+  .tutorial-surface .tutorial-trade-submit .button { min-height:44px; }
+}
+@media (orientation:landscape) and (max-height:550px) and (min-width:640px) {
+  .tutorial-surface:not([data-stage="exchange"],[data-stage="pending"]) .tutorial-command:not(:has(.play-actionbar)) { grid-template-rows:minmax(0,1fr); }
+  .tutorial-surface .tutorial-event .play-services img { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { .mode-card { transition:none; } }
+
+@media (orientation:portrait) and (max-width:900px) {
+  .mode-screen .mode-cover { display:grid; grid-template-columns:minmax(0,1fr); padding-right:0; gap:12px; }
+  .mode-screen .mode-copy { min-height:44px; padding-right:156px; }
+  .mode-screen .mode-cover .home-board { display:block; border:0; box-shadow:none; }
+  .mode-screen .home-model { width:38px; height:38px; }
+}

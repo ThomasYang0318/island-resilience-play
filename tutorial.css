@@ -1,0 +1,125 @@
+/* Guided practice: in-flow hints and visible targets, without a board overlay. */
+.tutorial-welcome { padding-block: clamp(24px, 8vh, 90px); }
+.tutorial-welcome-pieces { display:flex; justify-content:center; align-items:center; gap:18px; margin-bottom:24px; }
+.tutorial-welcome-pieces .piece { width:70px; height:82px; }
+.tutorial-banner h1 { font-size:1.2rem; line-height:1.4; margin:0 0 4px; color:#2f4a34; }
+.tutorial-banner p { margin:0; }
+.tutorial-banner .session-badge { margin-bottom:8px; display:inline-block; }
+.tutorial-board .prop-trade h2 { font-size:1.1rem; }
+.tutorial-board .prop-trade p { font-size:.9rem; line-height:1.6; }
+.tutorial-board .resource-choices { flex-wrap:wrap; }
+.tutorial-board .resource-choice { flex-direction:column; gap:2px; font-size:.875rem; min-width:44px; }
+.tutorial-board .resource-choice .prop-token { padding:2px; }
+.tutorial-board .resource-choice .prop-token .piece { width:27px; height:29px; }
+.tutorial-board .exchange-trays { grid-template-columns:1fr 1fr; gap:8px; }
+.tutorial-board .exchange-tray { min-width:0; padding:8px; }
+.tutorial-board .tutorial-result { display:grid; gap:6px; font-size:.9rem; }
+.tutorial-board .action-card:disabled { cursor:default; }
+.tutorial-board .peg-tracks .track-row { justify-content:space-between; }
+.prop-table.tutorial-board .board-sidebar.prop-rail { max-height:none; overflow:visible; }
+.tutorial-board[data-stage="exchange"] .tabletop-layout, .tutorial-board[data-stage="pending"] .tabletop-layout { grid-template-columns:minmax(0,1fr) 340px; }
+.tutorial-board .prop-trade { padding:12px; background:#dce3bf; color:#314c37; border-radius:8px; }
+.tutorial-board .prop-trade .button.secondary { color:#314c37; background:#eff0d7; border:1px solid #7d936a; }
+.tutorial-board .prop-trade .button.secondary.selected { color:#fff; background:#416c4b; }
+.tutorial-board .prop-trade .button.primary { color:#fff; background:#216f61; }
+.tutorial-board .prop-trade small { display:block; margin-top:12px; font-size:.875rem; }
+.tutorial-board .prop-trade .token-counter .button { min-width:44px; min-height:44px; padding:6px; }
+.tutorial-board .prop-trade .resource-choice { min-height:60px; }
+.tutorial-board .prop-trade .resource-choice.selected { outline:2px solid #31533c; outline-offset:1px; }
+@media (max-width:700px) {
+  .prop-table.tutorial-board .board-sidebar.prop-rail { display:flex; flex-direction:column; }
+  .tutorial-board[data-stage="exchange"] .board-sidebar, .tutorial-board[data-stage="pending"] .board-sidebar { order:0; }
+  .tutorial-board .prop-trade { width:100%; }
+}
+.tutorial-banner { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 11px 20px; width: 100%; min-width: 0; padding: 13px 17px; margin: 0 0 14px; border: 1px solid #c6bd8a; border-left: 5px solid #a68a46; border-radius: 8px; background: #e8e3c4; color: #334d36; box-shadow: 0 3px 0 #7c9069; }
+.tutorial-banner > :last-child { margin-bottom: 0; }
+.tutorial-copy { flex: 1 1 290px; min-width: 0; }
+.tutorial-banner h2, .tutorial-banner h3, .tutorial-title { display: block; margin: 0 0 4px; color: #2f4a34; font-size: 1rem; font-weight: 800; line-height: 1.5; }
+.tutorial-step { display: inline-flex; align-items: center; gap: 5px; color: #70633b; font-size: .875rem; font-weight: 700; line-height: 1.5; }
+.tutorial-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; flex: 0 0 auto; list-style: none; padding: 0; margin: 0; }
+.tutorial-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; min-width: 22px; border: 1px solid #8d9c77; border-radius: 50%; background: #d8dfbd; color: #596b46; font-size: .875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tutorial-dot[aria-current="step"], .tutorial-dot.current { width: 31px; min-width: 31px; border-radius: 7px; border: 2px solid #31533c; background: #496e4b; color: #f1edcf; box-shadow: 0 2px 0 #2d5036; }
+.tutorial-dot.done, .tutorial-dot[data-state="done"] { border-style: double; border-width: 3px; background: #bacd9f; color: #3b5a35; }
+button.tutorial-dot { width: 44px; height: 44px; min-width: 44px; }
+.tutorial-tip { flex: 1 1 300px; min-width: 0; max-width: 70ch; margin: 0; color: #4a6041; font-size: .9375rem; line-height: 1.7; overflow-wrap: anywhere; }
+.tutorial-tip strong { color: #2e5137; font-weight: 800; }
+.tutorial-tip .piece, .tutorial-tip img { display: inline-block; width: 25px; height: 25px; object-fit: contain; vertical-align: middle; margin-inline: 2px; }
+.tutorial-tip.error, .tutorial-tip[data-state="error"] { color: #8a4d2f; }
+.tutorial-banner > .tutorial-tip { align-self: center; }
+.tutorial-banner .small, .tutorial-banner .muted { color: #5c6d49; font-size: .875rem; }
+.tutorial-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; margin: 0; }
+.tutorial-actions .button, .tutorial-actions > button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 13px; font-size: .9375rem; font-weight: 700; line-height: 1.5; }
+.tutorial-actions .button + .button { margin: 0; }
+.tutorial-actions .button.primary { border-color: #4e7856; background: #416c4b; color: #f2efd7; box-shadow: 0 2px 0 #2c5036; }
+.tutorial-actions .button.primary:hover:not(:disabled) { border-color: #5b8960; background: #527d56; }
+.tutorial-actions .button.secondary { border-color: #889d72; background: #e7ebcf; color: #45613c; }
+.tutorial-actions .button.secondary:hover:not(:disabled) { background: #f1f1db; }
+.tutorial-actions .button.text { color: #52633e; background: transparent; border-color: transparent; }
+.tutorial-actions .button.text:hover:not(:disabled) { background: #d9e1bc; }
+.tutorial-banner .button:focus-visible, .tutorial-welcome .button:focus-visible { outline: 3px solid #244a39; outline-offset: 4px; }
+.tutorial-focus,
+.prop-table .player-mat.tutorial-focus,
+.prop-table .map-slot.tutorial-focus,
+.prop-table .hand-cards button.action-card.tutorial-focus,
+.modal .tutorial-focus { outline: 4px double #efd28e; outline-offset: 4px; box-shadow: 0 0 0 7px #234b3f; scroll-margin-block: 110px 70px; }
+.tutorial-focus:focus-visible,
+.prop-table .map-slot.tutorial-focus:focus-visible,
+.prop-table .hand-cards button.action-card.tutorial-focus:focus-visible,
+.modal .tutorial-focus:focus-visible { outline: 3px solid #fff0b5; outline-offset: 7px; box-shadow: 0 0 0 5px #284d39, 0 0 0 11px #173932; }
+.prop-table .map-slot.tutorial-focus { z-index: 13; }
+button.tutorial-focus:not(.map-slot), .player-mat.tutorial-focus, .stash.tutorial-focus, .prop-trade.tutorial-focus { position: relative; }
+button.tutorial-focus[data-tutorial-label]::after,
+.player-mat.tutorial-focus[data-tutorial-label]::after,
+.stash.tutorial-focus[data-tutorial-label]::after,
+.prop-trade.tutorial-focus[data-tutorial-label]::after { content: attr(data-tutorial-label); position: absolute; z-index: 15; right: 4px; top: -17px; max-width: calc(100% + 40px); padding: 3px 8px; border: 1px solid #6d7746; border-radius: 4px; background: #f2e2a7; color: #344a2e; font-size: .875rem; line-height: 1.3; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 0 #778a58; text-shadow: none; }
+.map-slot.tutorial-focus[data-tutorial-label]::after { top: -21px; right: 50%; transform: translateX(50%); }
+.tutorial-welcome { max-width: 570px; margin-inline: auto; color: #314c37; text-align: center; }
+.tutorial-welcome > .piece, .tutorial-welcome > img { width: 77px; height: 83px; margin: 0 auto 14px; object-fit: contain; }
+.tutorial-welcome h1, .tutorial-welcome h2, .tutorial-welcome h3 { color: #304b35; font-size: clamp(1.25rem, 3vw, 1.625rem); line-height: 1.5; margin: 0 0 12px; }
+.tutorial-welcome p { max-width: 40ch; margin: 0 auto 12px; color: #536548; font-size: 1rem; line-height: 1.8; }
+.tutorial-welcome .tutorial-tip { text-align: center; }
+.tutorial-welcome .tutorial-actions { justify-content: center; margin-top: 21px; }
+.tutorial-welcome .tutorial-actions .button { min-width: 120px; }
+.tutorial-welcome .tutorial-progress { justify-content: center; margin: 16px 0; }
+.modal:has(.tutorial-welcome) { width: min(570px,100%); }
+@media (max-width: 1000px) {
+  .tutorial-banner { gap: 10px 15px; padding: 12px 15px; }
+  .tutorial-copy { flex-basis: 250px; }
+  .tutorial-banner .tutorial-actions { margin-left: auto; }
+}
+@media (max-width: 700px) {
+  .prop-table > .tutorial-banner { order: -2; }
+  .tutorial-banner { align-items: flex-start; gap: 9px 13px; padding: 12px 13px; margin-bottom: 13px; border-left-width: 4px; }
+  .tutorial-copy { flex-basis: 100%; }
+  .tutorial-banner > .tutorial-tip { flex-basis: 100%; }
+  .tutorial-title, .tutorial-banner h2, .tutorial-banner h3 { font-size: .9375rem; }
+  .tutorial-tip { font-size: .9375rem; line-height: 1.7; }
+  .tutorial-banner .tutorial-actions { width: 100%; justify-content: flex-end; margin-left: 0; gap: 7px; }
+  .tutorial-actions .button, .tutorial-actions > button { min-height: 44px; padding: 9px 11px; font-size: .875rem; }
+  .tutorial-progress { gap: 5px; }
+  .tutorial-dot { width: 21px; height: 21px; min-width: 21px; }
+  .tutorial-dot[aria-current="step"], .tutorial-dot.current { width: 29px; min-width: 29px; }
+  button.tutorial-dot { width: 44px; height: 44px; min-width: 44px; }
+  .tutorial-focus, .prop-table .map-slot.tutorial-focus, .prop-table .hand-cards button.action-card.tutorial-focus { scroll-margin-block: 30px 80px; }
+  .tutorial-welcome p { font-size: .9375rem; }
+}
+@media (max-width: 400px) {
+  .tutorial-banner { padding-inline: 11px; gap: 8px 10px; }
+  .tutorial-actions { gap: 6px; }
+  .tutorial-actions .button, .tutorial-actions > button { padding-inline: 10px; }
+  .tutorial-dot { width: 20px; height: 20px; min-width: 20px; }
+  .tutorial-dot[aria-current="step"], .tutorial-dot.current { width: 27px; min-width: 27px; }
+  button.tutorial-dot { width: 44px; height: 44px; min-width: 44px; }
+  button.tutorial-focus[data-tutorial-label]::after { padding-inline: 6px; }
+  .tutorial-welcome .tutorial-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .tutorial-welcome .tutorial-actions .button { min-width: 0; padding-inline: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-banner, .tutorial-focus, .tutorial-welcome, .tutorial-dot { animation: none; transition: none; scroll-behavior: auto; }
+}
+@media print {
+  .tutorial-banner, .tutorial-welcome { color: #111; background: #fff; border-color: #777; box-shadow: none; }
+  .tutorial-actions { display: none !important; }
+  .tutorial-tip, .tutorial-title, .tutorial-banner h2, .tutorial-banner h3 { color: #111; }
+  .tutorial-focus, .prop-table .player-mat.tutorial-focus, .prop-table .map-slot.tutorial-focus, .prop-table .hand-cards button.action-card.tutorial-focus, .modal .tutorial-focus { outline: 2px dashed #555; outline-offset: 3px; box-shadow: none; }
+}

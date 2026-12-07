@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet" fill="none">
+  <!-- Original fictional archipelago. Printed sea and card layers only.
+       Buildings, labels, actions and selection states are separate DOM elements.
+       Anchors: harbor(290,272.8), city(360,114.4), relay(500,268.4),
+       north(770,105.6), south(750,330), route(120,189.2). -->
+  <defs>
+    <path id="dawn" d="m260 84 63-31 76 8 42 36 44 12 28 41-7 35 33 38-10 55-36 17-20 42-58 8-39-20-42 22-50-15-18-30-46-18-6-40 28-37-8-36Z"/>
+    <path id="mist" d="m681 54 57-27 71 9 26 24 47 5 29 35-9 38-36 28-61 11-38 23-52-12-20-30-48-13-8-42Z"/>
+    <path id="coral" d="m667 276 39-34 57 2 32 22 50 5 39 35-7 36-31 12-32 34-65 7-32-22-49 2-31-35 7-33Z"/>
+    <g id="small-tree">
+      <path d="m-4 7 12-7 9 4-12 7Z" fill="#293B42" opacity=".12"/>
+      <path d="M0-22-9-7h5l-8 12H0Z" fill="#6B866E"/>
+      <path d="M0-22 9-7H4l8 12H0Z" fill="#839B84"/>
+      <path d="M0-22v32" stroke="#526F5D" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="#527785" d="M0 0h1000v440H0z"/>
+  <!-- Sparse printed routes have no direction, distance or movement cost. -->
+  <g stroke="#D2DDD9" stroke-width="2" stroke-dasharray="5 8" opacity=".68">
+    <path d="M120 189Q178 222 290 273"/>
+    <path d="M120 189Q376 4 770 106"/>
+    <path d="M480 251Q608 194 770 106"/>
+    <path d="M480 251Q611 344 750 330"/>
+    <path d="M770 106Q940 230 750 330"/>
+  </g>
+  <!-- Three crisp 4-unit cardstock layers; a short contact shadow below. -->
+  <g fill="#293B42" opacity=".16" transform="translate(5 13)"><use href="#dawn"/><use href="#mist"/><use href="#coral"/></g>
+  <g fill="#9C916F" transform="translate(0 8)"><use href="#dawn"/><use href="#mist"/><use href="#coral"/></g>
+  <g fill="#C8AA7C" transform="translate(0 4)"><use href="#dawn"/><use href="#mist"/><use href="#coral"/></g>
+  <g fill="#E1DEC9"><use href="#dawn"/><use href="#mist"/><use href="#coral"/></g>
+  <!-- Flat, cut top layers expose the lighter coastal board underneath. -->
+  <path d="m271 91 57-27 65 9 42 35 42 12 22 33-8 36 33 38-7 42-34 16-22 42-48 7-38-21-44 23-40-12-18-32-42-16-5-29 29-38-9-35Z" fill="#BDC9B3"/>
+  <path d="m690 62 50-24 63 9 27 25 47 5 23 27-9 29-30 25-60 11-36 22-44-10-19-30-46-12-6-29Z" fill="#BDC9B3"/>
+  <path d="m678 282 31-29 51 1 31 23 50 6 31 26-7 26-27 12-30 32-57 7-31-22-46 1-24-28 6-25Z" fill="#BDC9B3"/>
+  <!-- Decorative land cover is kept away from the six action anchors. -->
+  <path d="m281 106 38-20 34 8 18 22-28 15-34-3-20 18-25-13Z" fill="#A5B69C"/>
+  <path d="m356 231 36-35 29 11 20 41-18 47-30 18-33-15 14-33Z" fill="#A5B69C"/>
+  <path d="m827 115 22-26 34 11 6 28-28 24-26-5Z" fill="#A5B69C"/>
+  <path d="m677 306 19-26 24-3 8 25-16 22-25 4Z" fill="#A5B69C"/>
+  <path d="m808 329 21-20 26 7-7 24-19 17-21-8Z" fill="#A5B69C"/>
+  <!-- Paper-fold terrain: no round clay hills, phototexture or glow. -->
+  <path d="m370 259 26-50 30 44-25 12Z" fill="#839B84"/>
+  <path d="m396 209 5 56 25-12Z" fill="#6F896F"/>
+  <path d="m286 117 25-33 25 32-23 12Z" fill="#839B84"/>
+  <path d="m311 84 2 44 23-12Z" fill="#6F896F"/>
+  <path d="m835 129 20-31 18 26-17 12Z" fill="#839B84"/>
+  <path d="m855 98 1 38 17-12Z" fill="#6F896F"/>
+  <!-- Small original slot-tree silhouettes; not interaction platforms. -->
+  <use href="#small-tree" x="266" y="174"/>
+  <use href="#small-tree" x="279" y="187"/>
+  <use href="#small-tree" x="352" y="291"/>
+  <use href="#small-tree" x="366" y="305"/>
+  <use href="#small-tree" x="698" y="126"/>
+  <use href="#small-tree" x="711" y="138"/>
+  <use href="#small-tree" x="689" y="302"/>
+  <use href="#small-tree" x="826" y="344"/>
+  <!-- Detached paper islets balance the composition without adding actions. -->
+  <path d="m558 83 19-9 19 7 3 13-21 9-19-7Z" fill="#9C916F" transform="translate(0 6)"/>
+  <path d="m558 83 19-9 19 7 3 13-21 9-19-7Z" fill="#E1DEC9"/>
+  <path d="m564 84 13-6 14 6-13 11-14-4Z" fill="#BDC9B3"/>
+  <path d="m568 361 17-7 16 7-2 13-21 7-13-7Z" fill="#9C916F" transform="translate(0 6)"/>
+  <path d="m568 361 17-7 16 7-2 13-21 7-13-7Z" fill="#E1DEC9"/>
+  <path d="m572 362 13-4 11 5-16 11-10-5Z" fill="#BDC9B3"/>
+  <g stroke="#DBE4DF" stroke-width="2" stroke-linecap="round" opacity=".35">
+    <path d="M64 83h27m-15 8h27M151 348h23m-11 8h23M552 163h19M909 322h29m-15 8h29M913 62h20"/>
+  </g>
+</svg>

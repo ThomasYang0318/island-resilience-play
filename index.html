@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="以群島地圖、卡牌放置、資源交換與共同決策，認識國際航運、通訊與島嶼民生的關係。全民國防國際情勢課程互動桌遊。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://island-resilience-thomas-2026.fonddahlia4.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2f6578">
+  <title>島嶼韌性</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./props.css">
+  <link rel="stylesheet" href="./modes.css">
+  <link rel="stylesheet" href="./tutorial.css">
+  <link rel="stylesheet" href="./tabletop.css">
+  <link rel="stylesheet" href="./controls.css">
+  <link rel="stylesheet" href="./mobile.css">
+  <link rel="stylesheet" href="./play.css">
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./terrain.css">
+  <script src="./audio.js" defer></script>
+  <script src="./controls.js" defer></script>
+  <script src="./engine.js" defer></script>
+  <script src="./bot.js" defer></script>
+  <script src="./pages-config.js" defer></script>
+  <script src="./network.js" defer></script>
+  <script src="./content.js" defer></script>
+  <script src="./board.js" defer></script>
+  <script src="./tutorial.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要內容</a>
+  <header class="site-header">
+    <div class="shell">
+      <button class="brand" type="button" data-view="home" aria-label="島嶼韌性首頁"><span class="brand-mark" aria-hidden="true">島</span><span>島嶼韌性</span></button>
+      <nav class="nav" aria-label="主選單"><button class="nav-link" type="button" data-view="game">遊戲</button><button class="nav-link" type="button" data-view="tutorial">教學</button><button class="nav-link" type="button" data-view="guide">規則</button><button class="nav-link" type="button" data-view="sources">資料</button></nav>
+    </div>
+  </header>
+  <div class="table-controls" aria-label="遊玩設定">
+    <button id="sound-toggle" class="table-control" type="button" aria-expanded="false" aria-controls="sound-panel">音效</button>
+    <button id="fullscreen-toggle" class="table-control" type="button">全螢幕</button>
+  </div>
+  <section id="sound-panel" class="sound-panel" aria-label="音效設定" hidden>
+    <div class="sound-heading"><strong>音效</strong><button id="sound-close" type="button" aria-label="關閉音效設定">✕</button></div>
+    <button id="sound-mute" type="button" aria-pressed="false">靜音</button>
+    <label for="sound-volume">音效音量 <output id="sound-value">45%</output></label>
+    <input id="sound-volume" type="range" min="0" max="100" step="5" value="45">
+    <button id="sound-preview" type="button">試聽籌碼聲</button>
+    <p id="sound-status" role="status">選牌、落子與交換，都有自己的聲音。</p>
+  </section>
+  <div id="orientation-note" class="orientation-note"><span>橫著拿，棋盤更寬。直屏也能繼續玩。</span><button id="orientation-close" type="button" aria-label="關閉橫屏提示">✕</button></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="modal-root"></div>
+  <footer class="footer"><div class="shell"><span>全民國防教育 · 國際情勢</span><span>原創教學模擬 · v2.4 · 規則 v1.1 · 無個人排名</span></div></footer>
+  <noscript><p>請啟用 JavaScript 以操作桌遊。活動背景與規則也收錄於專案文件。</p></noscript>
+</body>
+</html>

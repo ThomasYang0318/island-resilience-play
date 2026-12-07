@@ -1,0 +1,376 @@
+/* v2.4 — clear decisions around the shared 25:11 tabletop plane.
+   Fit the plane inside its stage; never stretch either axis to fill a viewport. */
+body.board-mode:has(.game-surface) { padding-top: 0; background: #2f6578; background-image: none; }
+body:has(.game-surface) .table-controls,
+body.board-mode:has(.game-surface) .orientation-note:not([hidden]) { display: none; }
+html:has(.game-surface) { scroll-padding: 6px; }
+.game-surface {
+  --play-paper: #f7f4ec;
+  --play-ink: #253e45;
+  --play-sea: #2f6578;
+  --play-line: #aeb9b7;
+  --play-gap: 10px;
+  display: grid; grid-template-rows: 44px minmax(0,1fr); gap: var(--play-gap);
+  width: min(1600px,100%); height: 100dvh; min-height: 280px; margin-inline: auto;
+  padding: max(10px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  color: #fff; font-family: -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif; line-height: 1.3;
+}
+.game-surface button { touch-action: manipulation; }
+.game-surface :is(button,a):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.game-surface :is(.play-card,.play-event,.play-inventory):focus-visible { outline-color: #253e45; box-shadow: 0 0 0 5px #fff; }
+.play-orientation { display: none; }
+.play-topbar { display:flex; align-items:center; gap:18px; min-width:0; min-height:44px; }
+.play-round { font-size:14px; font-weight:650; white-space:nowrap; color:#fff; }
+.play-turn { flex:1; min-width:0; font-size:16px; font-weight:700; line-height:1.25; }
+.play-menu { display:grid; place-items:center; min-width:52px; min-height:44px; margin:0; padding:7px 10px; border:1px solid #c8d5d7; border-radius:4px; background:#285769; color:#fff; font-size:14px; font-weight:650; }
+.play-players { display:flex; align-items:center; gap:6px; }
+.play-player { display:flex; align-items:center; gap:4px; min-height:44px; margin:0; padding:4px 7px; border:1px solid transparent; border-radius:3px; background:transparent; color:#fff; font-size:14px; }
+.play-player > img { width:20px; height:26px; }
+.play-player > small { font-size:12px; }
+.play-player.is-current { background:#f7f4ec; color:#253e45; }
+.play-inventory { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; min-height:44px; margin:0; padding:4px 10px; border:1px solid #b8c7ca; border-radius:4px; background:#f7f4ec; color:#253e45; text-align:left; }
+.play-inventory > strong { font-size:14px; font-weight:650; white-space:nowrap; }
+.play-stash { display:flex; align-items:center; gap:18px; }
+.play-resource { display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.play-resource img { width:26px; height:26px; }
+.play-resource small { color:#42565d; font-size:14px; }
+.play-resource strong { font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
+.play-workspace { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:var(--play-gap); min-width:0; min-height:0; }
+.play-board-area { display:grid; grid-template-rows:44px minmax(0,1fr); gap:0; min-width:0; min-height:0; border:0; border-radius:6px; box-shadow:none; overflow:hidden; }
+.play-event { display:flex; align-items:center; justify-content:space-between; gap:18px; width:100%; min-width:0; min-height:44px; margin:0; padding:4px 18px; border:0; border-bottom:1px solid #9eafaf; border-radius:0; background:#f7f4ec; color:#253e45; text-align:left; }
+.play-event-name { display:flex; align-items:center; gap:14px; min-width:0; }
+.play-event-name > strong { font-size:14px; font-weight:700; white-space:nowrap; }
+.play-event-name > small { font-size:14px; line-height:1.2; color:#4a5b61; }
+.play-services { display:flex; align-items:center; gap:22px; }
+.play-services > span { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.play-services img { width:25px; height:25px; }
+.play-services small { font-size:14px; }
+.play-services strong { font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
+.play-services .service-loss { color:#854638; font-size:14px; font-weight:650; font-variant-numeric:tabular-nums; }
+.play-goal { flex:0 0 auto; color:#4a5b61; font-size:14px; line-height:1.2; white-space:nowrap; }
+.play-protection { max-width:4em; color:#446350; font-size:12px; line-height:1.2; }
+.game-surface .map-stage { position:relative; display:grid; place-items:center; container-type:size; width:100%; height:100%; min-width:0; min-height:0; margin:0; border:0; border-radius:0; box-shadow:none; background:#2f6578; overflow:hidden; }
+.game-surface .world-board { position:relative; flex:none; width:min(100cqw,227.272727cqh); height:auto; min-height:0; max-height:none; aspect-ratio:25 / 11; overflow:visible; }
+.game-surface .board-map { width:100%; height:100%; object-fit:contain; }
+.game-surface .map-hint { display:none; position:absolute; top:10px; left:12px; z-index:8; max-width:calc(100% - 24px); margin:0; padding:4px 8px; border:0; border-radius:3px; background:#f7f4ec; color:#253e45; font-size:14px; font-weight:650; line-height:1.25; box-shadow:0 1px 0 #314b5666; }
+.game-surface .map-slot { position:absolute; width:78px; height:78px; min-width:44px; min-height:44px; margin:0; padding:0; gap:0; border:2px solid transparent; border-radius:5px; background:transparent; text-shadow:none; transform:translate(-50%,-50%); box-shadow:none; overflow:visible; }
+.game-surface .map-slot::before { content:''; position:absolute; left:8%; right:8%; bottom:8%; height:24%; border:1px solid #f7f4ec; border-radius:50%; background:#f7f4ecb8; box-shadow:0 2px 0 #253e4566; pointer-events:none; }
+.game-surface .map-slot .site-piece { position:relative; z-index:1; width:76px; height:76px; max-width:none; pointer-events:none; filter:none; }
+.game-surface .map-slot .slot-name { position:absolute; z-index:2; top:calc(100% - 5px); bottom:auto; left:50%; transform:translateX(-50%); padding:2px 6px; border:1px solid #8b9f96; border-radius:2px; background:#f7f4ec; color:#253e45; font-size:14px; font-weight:650; line-height:1.2; white-space:nowrap; box-shadow:0 1px 0 #253e4533; pointer-events:none; }
+.game-surface .map-slot[data-zone="harbor"] { left:29%; top:62%; }
+.game-surface .map-slot[data-zone="city"] { left:36%; top:26%; }
+.game-surface .map-slot[data-zone="city"] .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+.game-surface .map-slot[data-zone="relay"] { left:50%; top:61%; }
+.game-surface .map-slot[data-zone="north"] { left:77%; top:24%; }
+.game-surface .map-slot[data-zone="south"] { left:75%; top:75%; }
+.game-surface .map-slot[data-zone="route"] { left:12%; top:43%; }
+.game-surface .mobile-zone-name { display:inline; }
+.game-surface .desktop-zone-name { display:none; }
+.game-surface .map-slot.legal { border:2px dashed #f7f4ec; background:#f7f4ec1f; box-shadow:0 0 0 1px #253e4566; }
+.game-surface .map-slot.selected { border:2px solid #253e45; background:#f7f4ec66; box-shadow:0 0 0 2px #f7f4ec; }
+.game-surface .map-slot.blocked { opacity:.7; }
+.game-surface .map-slot.selected.blocked { opacity:1; }
+.game-surface .map-slot:focus-visible { outline:3px solid #fff; outline-offset:5px; }
+.game-surface .landing-mark { display:grid; place-items:center; position:absolute; z-index:3; right:-7px; top:-7px; width:21px; height:21px; min-width:21px; padding:0; border:1px solid #253e45; border-radius:50%; background:#f7f4ec; color:#253e45; font-size:14px; line-height:1; pointer-events:none; }
+.game-surface .map-slot.selected .landing-mark { background:#253e45; border-color:#fff; color:#fff; }
+.game-surface .slot-pieces { position:absolute; z-index:3; right:-12px; bottom:5px; max-width:76px; }
+.game-surface .placed-piece { width:28px; height:28px; flex-basis:28px; margin-left:-6px; border:1px solid #8c9d98; border-radius:50%; background:#f7f4ec; box-shadow:0 1px 0 #253e454d; }
+.game-surface .placed-piece img { width:26px; height:26px; }
+.game-surface .placed-piece small { font-size:12px; }
+.board-countries { position:absolute; inset:0; pointer-events:none; }
+.board-countries > span { position:absolute; transform:translate(-50%,-50%); color:#fff; font-size:14px; font-weight:550; letter-spacing:.12em; }
+.board-countries [data-country="civil"] { left:39%; top:88%; color:#fff; }
+.board-countries [data-country="partner"] { left:88%; top:15%; }
+.board-countries [data-country="engineer"] { left:88%; top:91%; }
+.play-command { display:grid; grid-template-columns:minmax(0,1fr) 138px; grid-template-rows:auto; align-items:stretch; gap:14px; min-width:0; min-height:0; height:auto; max-height:none; margin:0; padding:0; border:0; }
+.play-command-body { min-width:0; min-height:0; padding:0 0 3px; overflow:visible; }
+.play-hand { min-width:0; }
+.play-hand-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-height:24px; margin-bottom:5px; }
+.play-hand-heading h2 { margin:0; color:#fff; font-size:16px; line-height:1.25; letter-spacing:0; }
+.play-hand-heading small { color:#fff; font-size:12px; }
+.play-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch; gap:12px; min-width:0; }
+.play-card { display:grid; grid-template-columns:1fr; grid-template-rows:auto minmax(18px,auto) 24px; align-items:center; gap:4px; min-width:0; min-height:124px; margin:0; padding:10px 14px; border:1px solid #d7d5c8; border-radius:4px; background:#f7f4ec; color:#253e45; box-shadow:0 3px 0 #c8aa7c; text-align:left; font-family:inherit; line-height:1.25; transition:background-color .12s ease; }
+.play-card-identity { display:flex; align-items:center; gap:8px; }
+.play-card-identity > img { width:48px; height:48px; }
+.play-card-identity > strong { font-size:18px; line-height:1.2; font-weight:750; white-space:nowrap; }
+.play-card-effect { color:#36544b; font-size:14px; line-height:1.3; }
+.play-card > .tokenline { display:flex; justify-content:flex-start; flex-wrap:nowrap; gap:9px; color:#253e45; font-size:14px; }
+.play-card .prop-token { gap:2px; }
+.play-card .prop-token img { width:22px; height:22px; }
+.play-card .prop-token strong { font-size:14px; line-height:1.1; }
+.play-card-reason { color:#7b3e31; font-size:14px; line-height:1.2; }
+.play-card:disabled { opacity:1; cursor:not-allowed; background:#e9ede4; border-color:#bcc7c2; box-shadow:0 3px 0 #9baaa7; }
+.play-card:disabled .play-card-identity { color:#43565c; }
+.play-card[aria-pressed="true"] { outline:2px solid #fff; outline-offset:2px; }
+.play-actionbar { display:grid; grid-template-columns:1fr; grid-template-rows:1fr 1fr; align-self:end; gap:9px; min-width:0; height:124px; padding:0 0 3px; }
+.game-surface :is(.play-actionbar,.placement-actions) .button { width:100%; min-height:44px; height:100%; margin:0; padding:7px 10px; border-radius:4px; font-size:16px; line-height:1.25; box-shadow:none; }
+.game-surface .button.primary { border:1px solid #253e45; background:#253e45; color:#fff; }
+.game-surface .button.secondary { border:1px solid #cfdbdc; background:#285769; color:#fff; }
+.game-surface .button.text { color:#fff; }
+.game-surface .button:disabled { opacity:1; color:#d6dfdf; background:#536b74; border-color:#92a5ab; cursor:not-allowed; }
+.play-command:has(.placement-preview) { grid-template-columns:minmax(0,1fr); }
+.play-command-body:has(.placement-preview) { padding:0; }
+.game-surface .placement-preview { position:static; display:grid; grid-template-columns:minmax(0,1fr) 138px; grid-template-rows:auto; align-items:stretch; gap:14px; width:100%; height:auto; min-height:160px; max-height:none; margin:0; padding:0; border:0; border-radius:0; background:transparent; color:#fff; box-shadow:none; }
+.game-surface .placement-content { display:grid; grid-template-columns:minmax(160px,.8fr) minmax(180px,1.2fr); grid-template-rows:auto auto; align-content:center; align-items:center; gap:6px 22px; min-width:0; min-height:0; padding:14px 18px; border:1px solid #b8c7ca; border-radius:4px; background:#f7f4ec; color:#253e45; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.game-surface .selected-kit { display:grid; grid-template-columns:48px minmax(0,1fr); grid-column:1; grid-row:1; align-items:center; gap:2px 7px; }
+.game-surface .selected-kit > img { width:48px; height:48px; grid-row:1 / 3; }
+.game-surface .selected-kit > strong { font-size:18px; line-height:1.2; }
+.game-surface .selected-kit .tokenline { justify-content:flex-start; color:#253e45; font-size:14px; gap:7px; }
+.game-surface .selected-kit .prop-token img { width:20px; height:20px; }
+.game-surface .selected-kit .prop-token strong { font-size:14px; }
+.game-surface .card-detail-effect { grid-column:1; grid-row:2; margin:0; color:#36544b; font-size:14px; line-height:1.4; }
+.game-surface .place-target { grid-column:2; grid-row:1; margin:0; color:#253e45; font-size:14px; line-height:1.3; }
+.game-surface .compact-targets { display:flex; grid-column:2; grid-row:2; flex-wrap:nowrap; gap:6px; min-width:0; padding:3px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:thin; }
+.game-surface .compact-targets .button { flex:0 0 auto; min-width:70px; min-height:44px; margin:0; padding:6px 10px; border:1px dashed #728787; border-radius:3px; background:#f7f4ec; color:#253e45; font-size:14px; white-space:nowrap; }
+.game-surface .compact-targets .button[aria-pressed="true"] { border:2px solid #253e45; background:#d9e2da; color:#253e45; }
+.game-surface .compact-targets .button:focus-visible { outline-color:#253e45; outline-offset:1px; }
+.game-surface .placement-content .error { grid-column:1 / -1; margin:0; color:#8b3429; font-size:14px; }
+.game-surface .placement-actions { display:grid; grid-template-columns:1fr; grid-template-rows:1fr 1fr; gap:9px; margin:0; padding:0 0 3px; background:transparent; }
+.game-surface .placement-actions > .button:only-child { grid-column:1; }
+body:has(.game-surface) .toast { bottom:max(12px,env(safe-area-inset-bottom)); left:12px; right:auto; max-width:min(440px,64vw); transform:none; font-size:14px; background:#253e45; color:#fff; }
+body:has(.game-surface) .sound-panel { top:max(8px,env(safe-area-inset-top)); }
+/* Trading has its own paper sheet; the source and destination stay side by side. */
+body:has(.game-surface) .modal-backdrop:has(.trade-sheet) { justify-content:flex-end; align-items:stretch; padding:8px; }
+body:has(.game-surface) .modal.trade-sheet { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px; width:min(520px,88vw); max-width:none; max-height:calc(100dvh - 16px); padding:14px; overflow:hidden; border-radius:5px; }
+body:has(.game-surface) .trade-sheet > h2 { margin:0; font-size:18px; }
+body:has(.game-surface) .trade-sheet > .prop-trade { min-height:0; padding:2px; overflow-y:auto; scrollbar-width:thin; }
+body:has(.game-surface) .trade-sheet .prop-trade > h3 { display:none; }
+body:has(.game-surface) .trade-sheet .partner-choices { margin:0 0 8px; gap:8px; }
+body:has(.game-surface) .trade-sheet .partner-choice { min-height:44px; padding:4px 7px; gap:5px; box-shadow:none; }
+body:has(.game-surface) .trade-sheet .partner-choice img { width:24px; height:28px; }
+body:has(.game-surface) .trade-sheet .exchange-trays { grid-template-columns:1fr 1fr; margin:6px 0 10px; gap:8px; }
+body:has(.game-surface) .trade-sheet .exchange-seal { display:none; }
+body:has(.game-surface) .trade-sheet .exchange-tray { padding:6px; box-shadow:none; }
+body:has(.game-surface) .trade-sheet .exchange-tray > strong { margin-bottom:5px; font-size:14px; }
+body:has(.game-surface) .trade-sheet .resource-choices { gap:4px; }
+body:has(.game-surface) .trade-sheet .resource-choice { min-height:44px; padding:2px; box-shadow:none; }
+body:has(.game-surface) .trade-sheet .resource-choice img { width:24px; height:24px; }
+body:has(.game-surface) .trade-sheet .resource-choice small { font-size:12px; }
+body:has(.game-surface) .trade-sheet .token-counter { margin-top:6px; gap:3px; }
+body:has(.game-surface) .trade-sheet .large-token img { width:28px; height:28px; }
+body:has(.game-surface) .trade-sheet .large-token strong { font-size:20px; }
+body:has(.game-surface) .trade-sheet > .inline-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(80px,auto); align-items:stretch; gap:8px; position:static; margin:0; padding:8px 0 0; border-top:1px solid #c5cec7; background:#f7f4ec; }
+body:has(.game-surface) .trade-sheet > .inline-actions > .trade-actions { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; min-width:0; margin:0; padding:0; }
+body:has(.game-surface) .trade-sheet > .inline-actions > .trade-actions > p { align-self:center; margin:0; color:#4a5b61; font-size:14px; line-height:1.3; }
+body:has(.game-surface) .trade-sheet > .inline-actions > .button:only-child { grid-column:1 / -1; }
+body:has(.game-surface) .trade-sheet > .inline-actions .button { width:100%; min-width:0; min-height:44px; margin:0; padding:6px; font-size:14px; line-height:1.25; }
+body:has(.game-surface) .trade-sheet > .inline-actions .button.secondary { background:#f7f4ec; }
+body:has(.game-surface) .trade-sheet .trade-feedback { margin:6px 0 2px; padding:7px 9px; border-left:3px solid #854638; background:#f4e7de; color:#713e31; font-size:14px; line-height:1.45; }
+body:has(.game-surface) .trade-sheet .trade-feedback:empty { display:none; }
+body:has(.game-surface) .trade-sheet .trade-outcome { padding:8px 4px; color:#253e45; }
+body:has(.game-surface) .trade-sheet .trade-outcome h3 { display:block; margin:0 0 8px; font-size:18px; }
+body:has(.game-surface) .trade-sheet .trade-outcome p { margin:6px 0; font-size:16px; line-height:1.5; }
+body:has(.game-surface) .modal:has(.mobile-menu-grid) { width:min(480px,100%); padding:20px; }
+body:has(.game-surface) .mobile-menu-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+body:has(.game-surface) .mobile-menu-grid .button { min-height:44px; margin:0; }
+@media (hover:hover) {
+  .game-surface .play-card:hover:not(:disabled) { background:#fff; }
+  .game-surface .button.primary:hover:not(:disabled) { background:#354c54; color:#fff; }
+  .game-surface .button.secondary:hover:not(:disabled), .play-menu:hover { background:#314d57; color:#fff; }
+  .game-surface .map-slot:hover { background:#f7f4ec2b; }
+}
+@media (max-width:1100px) {
+  .game-surface { --play-gap:8px; padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right)); }
+  .play-topbar { gap:12px; }
+  .play-inventory { gap:8px; }
+  .play-stash { gap:12px; }
+  .play-command { grid-template-columns:minmax(0,1fr) 112px; gap:10px; }
+  .play-cards { gap:8px; }
+  .play-card { padding:7px 9px; min-height:120px; gap:3px; }
+  .play-card-identity { gap:5px; }
+  .play-card-identity > img { width:38px; height:38px; }
+  .play-card-identity > strong { font-size:16px; }
+  .play-actionbar { height:120px; }
+  .game-surface .map-slot { width:64px; height:64px; }
+  .game-surface .map-slot .site-piece { width:62px; height:62px; }
+  .game-surface .placement-preview { grid-template-columns:minmax(0,1fr) 112px; gap:10px; min-height:142px; }
+  .game-surface .placement-content { padding:10px 12px; gap:5px 14px; }
+}
+/* Phone layouts use a viewport grid, not a scaled or scrolling desktop table. */
+.play-event-detail { flex:0 0 auto; font-size:14px; font-weight:650; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; }
+@media (orientation:landscape) and (max-height:550px), (orientation:portrait) and (max-width:900px) {
+  .game-surface { position:relative; --play-gap:5px; grid-template-rows:44px minmax(0,1fr); padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); }
+  .play-orientation, .board-countries { display:none; }
+  .play-topbar { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; }
+  .play-round, .play-turn { font-size:14px; line-height:1.2; }
+  .play-round { flex:0 0 auto; }
+  .play-turn { flex:1; min-width:0; }
+  .play-menu { min-width:44px; width:44px; min-height:44px; padding:4px; }
+  .play-inventory { flex:0 0 auto; min-height:44px; padding:3px 6px; gap:0; }
+  .play-inventory > strong, .play-resource small { display:none; }
+  .play-stash { gap:9px; }
+  .play-resource { gap:2px; }
+  .play-resource img { width:20px; height:20px; }
+  .play-resource strong { font-size:16px; }
+  .play-board-area { grid-template-rows:44px minmax(0,1fr); }
+  .game-surface:not(.tutorial-surface) .play-event { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:18px 18px; align-items:center; align-content:center; column-gap:6px; row-gap:0; min-height:44px; padding:3px 7px; }
+  .game-surface:not(.tutorial-surface) .play-event-name { display:none; }
+  .game-surface:not(.tutorial-surface) .play-event .play-services { grid-column:1 / -1; grid-row:1; justify-content:space-between; width:100%; gap:5px; }
+  .game-surface:not(.tutorial-surface) .play-goal { grid-column:1; grid-row:2; min-width:0; font-size:14px; line-height:18px; }
+  .game-surface:not(.tutorial-surface) .play-event-detail { grid-column:2; grid-row:2; margin:0; font-size:14px; line-height:18px; }
+  .game-surface:not(.tutorial-surface) .play-services .service-loss { font-size:14px; line-height:18px; }
+  .play-event { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-height:44px; padding:4px 8px; }
+  .play-event-name { display:flex; gap:0; }
+  .play-event-name > strong { font-size:14px; }
+  .play-event-name > small, .play-protection { display:none; }
+  .play-services { display:flex; gap:14px; }
+  .play-services > span { gap:3px; }
+  .play-services img { width:20px; height:20px; }
+  .play-services small { font-size:14px; }
+  .play-services strong { font-size:16px; }
+  .game-surface .map-hint { display:none; }
+  .game-surface .map-slot { width:44px; height:44px; min-width:44px; min-height:44px; }
+  .game-surface .map-slot .site-piece { width:42px; height:42px; }
+  .game-surface .map-slot .slot-name { top:calc(100% - 4px); padding:1px 4px; font-size:14px; }
+  .game-surface .map-slot[data-zone="south"] .slot-name { top:50%; left:calc(100% + 2px); transform:translateY(-50%); }
+  .game-surface .map-slot[data-zone="harbor"] .slot-name { top:calc(100% - 4px); left:50%; transform:translateX(-50%); }
+  .game-surface .map-slot:is([data-zone="city"],[data-zone="relay"],[data-zone="north"]) .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+  .play-command { gap:6px; grid-template-columns:minmax(0,1fr) 100px; }
+  .play-command-body { padding:0 0 3px; }
+  .play-hand-heading { display:block; position:static; width:auto; height:18px; min-height:18px; margin:0 0 3px; padding:0; overflow:hidden; white-space:nowrap; border:0; }
+  .play-hand-heading h2 { font-size:14px; line-height:18px; }
+  .play-hand-heading small { display:none; }
+  .play-cards { gap:6px; }
+  .play-card { min-height:74px; padding:4px 7px; grid-template-columns:auto minmax(0,1fr); grid-template-rows:24px minmax(18px,auto); gap:2px 5px; }
+  .play-card-identity { grid-column:1; grid-row:1; gap:3px; }
+  .play-card-identity > img { width:23px; height:23px; }
+  .play-card-identity > strong { font-size:14px; }
+  .play-card > .tokenline { grid-column:2; grid-row:1; justify-content:flex-end; gap:4px; }
+  .play-card .prop-token { gap:1px; }
+  .play-card .prop-token img { width:16px; height:16px; }
+  .play-card .prop-token strong { font-size:14px; }
+  .play-card-effect { grid-column:1 / -1; grid-row:2; font-size:14px; line-height:1.25; }
+  .play-card-reason { grid-column:1 / -1; grid-row:3; font-size:14px; line-height:1.2; }
+  .play-actionbar { height:94px; gap:6px; padding:0; }
+  .game-surface :is(.play-actionbar,.placement-actions) .button { min-height:44px; padding:5px; font-size:14px; line-height:1.25; }
+  .game-surface .placement-preview { min-height:98px; grid-template-columns:minmax(0,1fr) 100px; gap:6px; }
+  .game-surface .placement-content { padding:5px 8px; grid-template-columns:minmax(150px,.8fr) minmax(160px,1.2fr); gap:4px 8px; }
+  .game-surface .selected-kit { grid-template-columns:30px minmax(0,1fr); }
+  .game-surface .selected-kit > img { width:30px; height:30px; }
+  .game-surface .selected-kit > strong { font-size:14px; }
+  .game-surface .card-detail-effect { font-size:14px; line-height:1.3; }
+  .game-surface .placement-actions { gap:6px; padding:0; }
+  .game-surface .compact-targets { gap:5px; }
+  .game-surface .compact-targets .button { min-width:64px; min-height:44px; padding-inline:8px; }
+}
+@media (max-width:720px) and (orientation:landscape) {
+  .play-card-identity > img { display:none; }
+  .play-card { padding-inline:5px; gap:2px 4px; }
+  .play-cards { gap:5px; }
+  .play-card > .tokenline { gap:3px; }
+  .play-services { gap:10px; }
+}
+/* Phones held sideways: the board gets height; cards remain thumb sized. */
+@media (orientation:landscape) and (max-height:550px) and (min-width:640px) {
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-workspace { grid-template-columns:minmax(0,1fr) clamp(264px,35vw,300px); grid-template-rows:minmax(0,1fr); gap:10px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-command { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 44px; gap:8px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-command-body { display:grid; align-content:start; padding:0; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-card { min-height:74px; padding:4px 7px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-card-identity > img { display:none; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-actionbar { grid-template-columns:1fr 1fr; grid-template-rows:44px; height:44px; gap:7px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-command:has(.placement-preview) { grid-template-rows:minmax(0,1fr); }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .play-command-body:has(.placement-preview) { align-content:stretch; padding:0; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .placement-preview { min-height:0; height:100%; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 44px; gap:8px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .placement-content { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto; align-content:start; gap:6px; padding:7px 9px; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .selected-kit { grid-column:1; grid-row:1; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .card-detail-effect { grid-column:1; grid-row:2; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .place-target { grid-column:1; grid-row:3; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .compact-targets { grid-column:1; grid-row:4; }
+  .game-surface:not([data-stage="exchange"],[data-stage="pending"]) .placement-actions { grid-template-columns:1fr 1fr; grid-template-rows:44px; }
+}
+/* On short landscape screens the event button shares the top rail. */
+@media (orientation:landscape) and (max-height:350px) and (min-width:600px) {
+  .game-surface { --play-gap:4px; padding-block:max(2px,env(safe-area-inset-top)) max(2px,env(safe-area-inset-bottom)); }
+  .game-surface:not(.tutorial-surface) .play-topbar { gap:7px; }
+  .game-surface:not(.tutorial-surface) .play-turn { flex:0 0 auto; max-width:7em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .game-surface:not(.tutorial-surface) .play-inventory { margin-right:auto; }
+  .game-surface:not(.tutorial-surface) .play-board-area { grid-template-rows:minmax(0,1fr); }
+  .game-surface:not(.tutorial-surface) .play-event { position:absolute; top:max(2px,env(safe-area-inset-top)); right:calc(max(6px,env(safe-area-inset-right)) + 50px); z-index:12; width:clamp(246px,34vw,300px); height:44px; min-height:44px; border:1px solid #bac7c7; border-radius:4px; padding:3px 7px; column-gap:6px; row-gap:0; }
+  .game-surface:not(.tutorial-surface) .play-event-name { display:none; }
+  .game-surface:not(.tutorial-surface) .play-services { gap:10px; }
+  .game-surface:not(.tutorial-surface) .play-services img { display:none; }
+  .game-surface .map-slot[data-zone="relay"] .slot-name, .game-surface .map-slot[data-zone="north"] .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+}
+@media (orientation:portrait) and (max-width:900px) {
+  .game-surface { display:grid; grid-template-rows:44px minmax(0,1fr); height:100dvh; min-height:500px; --play-gap:6px; padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); }
+  .play-topbar { gap:5px; }
+  .play-turn { font-size:14px; font-weight:650; }
+  .play-stash { gap:7px; }
+  .play-inventory { padding-inline:5px; }
+  .play-resource img { width:19px; height:19px; }
+  .play-workspace { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; align-content:start; gap:12px; }
+  .play-board-area { grid-template-rows:44px auto; min-height:0; }
+  .game-surface .map-stage { container-type:normal; height:auto; aspect-ratio:25 / 11; }
+  .game-surface .world-board { width:100%; height:auto; aspect-ratio:25 / 11; }
+  .play-event { justify-content:space-between; gap:6px; padding-inline:7px; }
+  .play-event-name { display:none; }
+  .play-services { flex:1; justify-content:space-between; gap:8px; }
+  .play-services img { width:19px; height:19px; }
+  .play-event-detail { margin-left:5px; }
+  .game-surface .map-slot:is([data-zone="city"],[data-zone="relay"],[data-zone="north"]) .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+  .game-surface .map-slot[data-zone="relay"] .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+  .game-surface .map-slot[data-zone="south"] .slot-name { top:50%; left:calc(100% + 1px); transform:translateY(-50%); }
+  .play-command { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 44px; gap:6px; }
+  .play-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .play-card { min-height:74px; padding:4px 6px; gap:1px 4px; }
+  .play-card-identity > img { width:22px; height:22px; }
+  .play-card > .tokenline { gap:3px; }
+  .play-actionbar { grid-template-columns:1fr 1fr; grid-template-rows:44px; height:44px; gap:6px; padding:0; }
+  .game-surface .play-actionbar .button { min-height:44px; height:44px; }
+  .play-command:has(.placement-preview) { grid-template-rows:auto; }
+  .game-surface .placement-preview { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 44px; min-height:0; gap:6px; }
+  .game-surface .placement-content { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto auto; gap:5px 8px; padding:7px 9px; overflow:visible; }
+  .game-surface .selected-kit { grid-column:1; grid-row:1; }
+  .game-surface .card-detail-effect { grid-column:2; grid-row:1; margin:0; }
+  .game-surface .place-target { grid-column:1 / -1; grid-row:2; margin:0; }
+  .game-surface .compact-targets { grid-column:1 / -1; grid-row:3; flex-wrap:nowrap; overflow-x:auto; padding:3px; }
+  .game-surface .compact-targets .button { flex:0 0 auto; min-width:64px; }
+  .game-surface .placement-content .error { grid-column:1 / -1; grid-row:4; font-size:14px; }
+  .game-surface .placement-actions { grid-template-columns:1fr 1fr; grid-template-rows:44px; min-height:44px; gap:6px; }
+  body:has(.game-surface) .toast { max-width:calc(100vw - 24px); bottom:max(54px,env(safe-area-inset-bottom)); }
+  body:has(.game-surface) .modal.trade-sheet { width:100%; }
+}
+@media (orientation:portrait) and (max-width:350px) {
+  .game-surface .map-slot[data-zone="relay"] .slot-name { top:calc(100% - 4px); left:50%; transform:translateX(-50%); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .game-surface *, .game-surface *::before, .game-surface *::after { transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+}
+
+/* Resource chips have a consistent shape; service values stay on the plain rail. */
+.play-inventory { background:transparent; border:0; padding:0; }
+.play-inventory > strong { display:none; }
+.play-stash { gap:12px; }
+.play-resource { gap:5px; }
+.play-resource small { display:block; color:#fff; font-size:14px; }
+.resource-chip { display:flex; align-items:center; justify-content:center; gap:2px; width:46px; height:44px; border:2px solid #f7f4ec; border-radius:50%; background:#e8d4aa; color:#253e45; box-shadow:0 2px 0 #183f4d; }
+.play-resource[data-resource="engineering"] .resource-chip { background:#cadbdc; }
+.play-resource[data-resource="budget"] .resource-chip { background:#dfc875; }
+.resource-chip img { width:22px; height:22px; }
+.resource-chip strong { font-size:16px; }
+.play-card .prop-token { position:relative; }
+.play-card .prop-token img { border-radius:50%; background:#e8d4aa; box-shadow:0 0 0 1px #bba477; }
+.play-card .prop-token[data-resource="engineering"] img { background:#cadbdc; box-shadow:0 0 0 1px #8cabad; }
+.play-card .prop-token[data-resource="budget"] img { background:#dfc875; box-shadow:0 0 0 1px #af9652; }
+.play-card .prop-token.is-short img { outline:1px dashed #854638; outline-offset:2px; }
+.token-short { position:absolute; top:-9px; left:11px; display:grid; place-items:center; width:13px; height:13px; border-radius:50%; background:#854638; color:#fff; font-size:12px; font-weight:800; line-height:1; }
+.play-card .card-limit { color:#6b554d; }
+.play-card:disabled { box-shadow:0 2px 0 #9aafa6; }
+.game-surface .map-slot.legal { border-radius:50%; background:#f7f4ec24; }
+.game-surface .map-slot.selected { border-radius:50%; background:#f7f4ec66; }
+@media (orientation:landscape) and (max-height:550px), (orientation:portrait) and (max-width:900px) {
+  .play-inventory { min-height:44px; padding:0; }
+  .play-stash { gap:7px; }
+  .play-resource { gap:2px; }
+  .play-resource small { display:block; font-size:14px; }
+  .resource-chip { width:38px; height:38px; border-width:1px; }
+  .resource-chip img { width:19px; height:19px; }
+  .resource-chip strong { font-size:16px; }
+  .play-card .prop-token img { width:16px; height:16px; }
+  .token-short { top:-7px; left:9px; }
+}
+@media (orientation:portrait) and (max-width:350px) {
+  .play-resource small { display:none; }
+  .play-stash { gap:5px; }
+}
