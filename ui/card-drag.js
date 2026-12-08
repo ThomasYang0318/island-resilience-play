@@ -13,12 +13,13 @@
       this.listen(document,'keydown',e=>{if(e.key==='Escape'&&this.active){e.preventDefault();this.cancel();}});
       this.listen(document,'visibilitychange',()=>{if(document.hidden)this.cancel();});
       if(document.defaultView){this.listen(document.defaultView,'blur',()=>this.cancel());this.listen(document.defaultView,'resize',()=>this.cancel());}
-      this.listen(scope,'click',e=>{if(Date.now()<this.suppressUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}},true);
+      this.listen(scope,'click',e=>{if(e.target.closest?.('.v8-card-knowledge'))return;if(Date.now()<this.suppressUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}},true);
       this.listen(scope,'dragstart',e=>{if(e.target.closest?.('.v5-card'))e.preventDefault();});
     }
     listen(target,type,fn,options=false){target.addEventListener(type,fn,options);this.listeners.push(()=>target.removeEventListener(type,fn,options));}
     down(e){
       if(this.active||e.isPrimary===false||(e.button!=null&&e.button!==0))return;
+      if(e.target.closest?.('.v8-card-knowledge'))return;
       const card=e.target.closest?.('.v5-card[data-project]');
       if(!card||!this.scope.contains(card)||card.disabled)return;
       const id=card.dataset.project;

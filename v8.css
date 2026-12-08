@@ -1,0 +1,80 @@
+/* Readable strategy cards: name and facts above the art, consequences below. */
+:root { --v8-card-paper:#f6f1e4; --v8-card-ink:#213e48; --v8-card-rule:#b8aa7d; --v8-info:#315e6c; }
+.v8-card-object { position:relative; display:block; flex:0 0 auto; width:112px; height:156px; isolation:isolate; }
+.v8-card-object--detail { width:150px; height:210px; }
+.v8-card-object > .v8-card-main,
+.v6-card-detail .v8-card-object > .v8-card-main,
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-hand-slot .v8-card-object > .v8-card-main {
+ position:relative; inset:auto; z-index:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:44px 22px minmax(0,1fr) 24px;
+ align-content:stretch; width:100%; height:100%; min-width:0; min-height:0; margin:0; padding:4px; gap:0;
+ aspect-ratio:auto; border:2px solid var(--v8-card-rule); border-radius:8px; background:var(--v8-card-paper); color:var(--v8-card-ink);
+ box-sizing:border-box; overflow:hidden; transform:none; text-align:center; box-shadow:0 3px 0 #917747; touch-action:none;
+}
+.v8-card-object > .v8-card-main.has-side-effect,
+.v6-card-detail .v8-card-object > .v8-card-main.has-side-effect,
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-hand-slot .v8-card-object > .v8-card-main.has-side-effect { grid-template-rows:44px 22px minmax(0,1fr) 22px 20px; border-color:#b77655; }
+.v8-card-object .v8-card-main > .card-title,
+.v6-card-detail .v8-card-object .v8-card-main > .card-title,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object .v8-card-main > .card-title {
+ position:static; grid-row:1; display:block; align-self:center; width:100%; min-width:0; margin:0; padding:0;
+ font-size:16px; font-weight:800; line-height:20px; letter-spacing:normal; white-space:normal; text-align:left; overflow-wrap:anywhere;
+}
+.v8-card-object.has-knowledge .v8-card-main > .card-title,
+.v6-card-detail .v8-card-object.has-knowledge .v8-card-main > .card-title,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object.has-knowledge .v8-card-main > .card-title { width:calc(100% - 40px); }
+.v8-card-name-line { display:block; }
+.v8-card-object .v8-card-main > .card-cost,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object .v8-card-main > .card-cost { grid-row:2; display:flex; justify-content:center; align-items:center; min-height:0; margin:0; padding:0; border:0; }
+.v8-card-object .v8-card-main > .card-photo,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object .v8-card-main > .card-photo { grid-row:3; position:relative; min-height:0; height:100%; width:100%; border-radius:3px; overflow:hidden; }
+.v8-card-object .v8-card-main > .play-card-effect,
+.v6-card-detail .v8-card-object .v8-card-main > .play-card-effect,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object .v8-card-main > .play-card-effect { grid-row:4; display:block; margin:0; padding:0; font-size:14px; font-weight:750; line-height:24px; white-space:nowrap; color:var(--v8-card-ink); }
+.v8-card-object .v8-card-main > .v7-card-side-effect,
+.v6-card-detail .v8-card-object .v8-card-main > .v7-card-side-effect,
+body.board-mode .game-surface.v3-surface.v5-surface .v8-card-object .v8-card-main > .v7-card-side-effect { grid-row:5; display:block; margin:0; padding:0; color:#793324; background:#f6ded0; font-size:14px; font-weight:650; line-height:20px; white-space:nowrap; }
+.v8-card-object .tokenline { display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:nowrap; }
+.v8-card-object .prop-token { display:inline-flex; align-items:center; gap:1px; }
+.v8-card-object .prop-token img { width:14px; height:14px; }
+.v8-card-object .prop-token strong { font-size:14px; line-height:20px; }
+.v8-card-object .token-short { display:none; }
+/* This is a sibling of the action button, so reading never plays the card. */
+.v8-card-object > .v8-card-knowledge {
+ position:absolute; top:2px; right:2px; z-index:3; display:grid; place-items:center;
+ width:44px; height:44px; min-width:44px; min-height:44px; margin:0; padding:0; border:0; border-radius:6px;
+ background:transparent; color:var(--v8-info); box-shadow:none; cursor:pointer; touch-action:manipulation;
+}
+.v8-card-knowledge > span { display:grid; place-items:center; width:22px; height:22px; border:1.5px solid currentColor; border-radius:50%; font-family:Georgia,serif; font-size:17px; font-style:italic; font-weight:700; line-height:1; }
+.v8-card-object > .v8-card-knowledge:focus-visible { outline:3px solid #315e6c; outline-offset:-3px; background:#e1ece7; }
+.v8-card-object > .v8-card-knowledge:hover { background:#dce7df; color:#173c48; }
+.v8-card-object > .v8-card-knowledge:disabled { opacity:.5; cursor:default; }
+.v8-card-object > .v8-card-main:focus-visible,
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-hand-slot .v8-card-object > .v8-card-main:focus-visible { outline:3px solid #fff2ac; outline-offset:2px; transform:none; }
+body.board-mode .game-surface.v3-surface.v5-surface { --rack-card-width:112px; --rack-card-height:156px; --rack-height:234px; --hand-scale:1; }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { gap:10px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-hand-slot > .v8-card-object { width:var(--rack-card-width); height:var(--rack-card-height); }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-scroll { padding-block:3px 5px; }
+.v6-card-detail { grid-template-columns:150px minmax(0,1fr); }
+.v7-hand-choice-cards .v8-card-object { width:112px; height:156px; }
+.v7-hand-choice > .v8-card-object--detail { justify-self:center; }
+/* Optional facts remain separate from the simulated effect and reflection. */
+.v8-card-knowledge-panel { display:grid; gap:14px; color:#213e48; }
+.v8-card-knowledge-panel p { margin:0; font-size:16px; line-height:1.65; }
+.v8-card-knowledge-panel :is(h3,h4,strong) { line-height:1.4; }
+.v8-knowledge-game-note { padding:12px; border-left:3px solid #8aa8aa; background:#e7ece5; font-size:14px; line-height:1.6; }
+.v8-knowledge-question { padding-top:12px; border-top:1px solid #b8c8be; font-size:16px; line-height:1.6; }
+.v8-knowledge-sources { display:grid; gap:8px; padding-top:8px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.v8-knowledge-sources a { color:#28596a; text-decoration:underline; text-underline-offset:3px; }
+.modal:has(.v8-card-knowledge-panel) { width:min(620px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow-y:auto; }
+@media (max-width:600px) and (orientation:portrait) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-card-width:112px; --rack-card-height:156px; --rack-height:274px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { justify-content:flex-start; gap:8px; }
+ .v5-card-detail.v6-card-detail { grid-template-columns:132px minmax(0,1fr); gap:10px; }
+ .v8-card-object--detail { width:132px; height:184px; }
+ body:has(.v3-surface.v5-surface) .toast { bottom:274px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-card-width:112px; --rack-card-height:156px; --rack-height:100%; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { justify-content:flex-start; }
+}
+@media (prefers-reduced-motion:reduce) { .v8-card-object :is(.v8-card-main,.v8-card-knowledge) { transition:none!important; } }

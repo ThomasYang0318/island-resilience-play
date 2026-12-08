@@ -12,7 +12,7 @@
   const diceThrow = window.ISLAND_DICE ? new window.ISLAND_DICE.DiceThrowController({document,audio:window.ISLAND_AUDIO}) : null;
   let cardDrag = null;
   const autoFlow = new GP.AutoAdvanceCountdown();
-  let autoFlowTimer, drawChoiceOpen = false, roundPreparationKey = null;
+  let autoFlowTimer, drawChoiceOpen = false, knowledgeOpen = false, roundPreparationKey = null;
   const sound = name => window.ISLAND_AUDIO?.play(name);
   // Compare confirmed state, not renders: polling and rejected requests stay silent.
   function soundTransition(before, after) {
@@ -48,8 +48,9 @@
     if (busy) { notify('請等目前操作完成'); return; }
     clearTimeout(botTimer); tradeOpen = false; closeModal(); onboardingOpen = true;
     const finish = completed => { rememberTutorial(completed ? 'completed' : 'skipped'); onboardingOpen = false; closeModal(); render(false); scheduleBot(); };
-    const node = window.ISLAND_ONBOARDING.mount({h,onExit:finish,liveRoom:!!room,returnLabel:game?'繼續遊玩':'返回首頁'});
-    openModal('新手教學', node, null, null, () => { rememberTutorial('skipped'); onboardingOpen = false; scheduleBot(); });
+    const show=()=>openModal('新手教學',node,null,null,()=>{rememberTutorial('skipped');onboardingOpen=false;scheduleBot();});
+    const node = window.ISLAND_ONBOARDING.mount({h,onExit:finish,onKnowledge:id=>showCardKnowledge(id,{onReturn:show,closeLabel:'返回教學',inOnboarding:true}),liveRoom:!!room,returnLabel:game?'繼續遊玩':'返回首頁'});
+    show();
   }
   function startTutorial() {
     if (window.ISLAND_ONBOARDING) return startOnboarding();
@@ -111,7 +112,7 @@
     document.querySelectorAll('[data-view]').forEach(b => { const selected = b.dataset.view === view; b.classList.toggle('active', selected); if (selected) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (focus) { main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
     if (window.ISLAND_ONBOARDING && view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) queueMicrotask(() => { if (view === 'game' && game?.phase === 'playing' && !busy && !tutorialSeen() && !onboardingOpen) startTutorial(); });
-    if (rollNotice && !diceThrowActive && !rollNoticeOpen && !onboardingOpen && view==='game' && !tradeOpen) queueMicrotask(() => { if(rollNotice && !diceThrowActive && !rollNoticeOpen && !onboardingOpen && !tradeOpen && view==='game') showRollReceipt(); });
+    if (rollNotice && !diceThrowActive && !rollNoticeOpen && !onboardingOpen && !knowledgeOpen && view==='game' && !tradeOpen) queueMicrotask(() => { if(rollNotice && !diceThrowActive && !rollNoticeOpen && !onboardingOpen && !knowledgeOpen && !tradeOpen && view==='game') showRollReceipt(); });
     if (diceThrow && view==='game' && game?.cardMode && game.prepared && !game.drawPending?.length && !game.rolled && canAct() && tutorialSeen() && !onboardingOpen && !mobileMenuOpen && dicePromptKey!==sessionEpoch+':'+game.round) queueMicrotask(()=>{ if(view==='game' && game?.cardMode && game.prepared && !game.drawPending?.length && !game.rolled && canAct() && !onboardingOpen && !document.body.classList.contains('modal-open')) launchDice(); });
     if (tradeOpen && game && game.phase === 'playing') openModal('資源交換', tradePanel(), null, null, () => { tradeOpen = false; scheduleBot(); });
     if (view==='game' && game?.phase==='playing' && game.cardMode && !game.allocationPending?.length && !onboardingOpen && tutorialSeen()) {
@@ -225,13 +226,13 @@
       const previous = game, keepTrade = tradeOpen;
       if (room && !wasLobby) soundTransition(previous, next.game);
       game = next.game; actor = selfRole; selectedProject = null; selectedZone = null;
-      if(drawChoiceOpen&&!game?.drawPending?.some(owns))closeModal();
+      if(drawChoiceOpen&&!game?.drawPending?.some(owns)) {drawChoiceOpen=false;if(!knowledgeOpen)closeModal();}
       const resolved = recordTradeResult(previous, game);
       if (!previous || previous.round !== game?.round || previous.phase !== game?.phase) { tradeResult = null; draft = newDraft(selfRole); counterOfferId = null; }
       else if (!draft || draft.from !== selfRole) draft = newDraft(selfRole);
       if (counterOfferId && counterOfferId !== game?.pending?.id) counterOfferId = null;
       tradeOpen = !!game && game.phase === 'playing' && keepTrade;
-      if (!tradeOpen && !mobileMenuOpen && !rollNoticeOpen && !drawChoiceOpen) closeModal();
+      if (!tradeOpen && !mobileMenuOpen && !rollNoticeOpen && !drawChoiceOpen && !knowledgeOpen) closeModal();
     }
     if (view !== 'tutorial' && (navigateRoom || (wasLobby && next.status !== 'lobby') || (view === 'lobby' && next.status !== 'lobby'))) view = next.status === 'lobby' ? 'lobby' : 'game';
     if (changed || navigateRoom) render(false);
@@ -278,7 +279,7 @@
     if (!id) return null;
     return mode === 'single' ? (id === selfRole ? null : id) : room?.seats.find(s => s.role === id)?.kind === 'bot' ? id : null;
   }
-  function closeModal() { mobileMenuOpen = false; rollNoticeOpen = false; drawChoiceOpen=false; document.getElementById('modal-root').replaceChildren(); document.body.classList.remove('modal-open'); }
+  function closeModal() { mobileMenuOpen = false; rollNoticeOpen = false; drawChoiceOpen=false; knowledgeOpen=false; document.getElementById('modal-root').replaceChildren(); document.body.classList.remove('modal-open'); }
   function localAction(state,who,action) { return actions.local(state,who,action); }
   function onlineAction(action,revision) { return actions.online(action,revision); }
   async function command(action, message = '', automatic = false) {
@@ -329,7 +330,7 @@
         const previous = game; game = localAction(game, who, action); soundTransition(previous, game); lastBotText = roleNames[who] + (a.type === 'project' ? '：' + projectNames[a.projectId] : a.type === 'offer' ? '提出交換' : a.type === 'accept' ? '接受交換' : a.type === 'decline' ? '保留資源' : '交棒');
         selectedProject = null; selectedZone = null;
         const resolved = recordTradeResult(previous, game);
-        if (!game.pending) { counterOfferId = null; if (!resolved) { if (!mobileMenuOpen && !tradeOpen && !drawChoiceOpen) closeModal(); } }
+        if (!game.pending) { counterOfferId = null; if (!resolved) { if (!mobileMenuOpen && !tradeOpen && !drawChoiceOpen && !knowledgeOpen) closeModal(); } }
         actor = selfRole; render(false); scheduleBot();
       } catch (e) { notify('AI 暫停：' + e.message); }
     }, 850);
@@ -391,10 +392,35 @@
     if (who && !owns(who)) return '等待對方';
     return who ? E.projectReason(game, who, id) : '三位角色已完成，即將自動結算';
   }
-  function selectCard(id, moveFocus) {
+  function showCardKnowledge(project, {onReturn, closeLabel='返回手牌', inOnboarding=false} = {}) {
+    const id=typeof project==='string'?project:project?.id;
+    const entry=window.ISLAND_KNOWLEDGE?.cards?.[id];
+    if(!entry) { notify('這張卡的小知識尚未載入，請稍後再試。'); return; }
+    cardDrag?.cancel();
+    const hasPreviousModal=!!document.getElementById('modal-root').firstChild;
+    const epoch=sessionEpoch, previousFocus=hasPreviousModal?focusBeforeModal:document.activeElement, previousFocusId=hasPreviousModal?focusBeforeModalId:document.activeElement?.id, knowledgeFocusId=document.activeElement?.id;
+    const dismiss=()=>{
+      if(epoch!==sessionEpoch||(inOnboarding?!onboardingOpen:view!=='game'||game?.phase!=='playing'))return;
+      if(!inOnboarding&&rollNotice)showRollReceipt();else onReturn?.();
+      if(document.getElementById('modal-root').firstChild) {
+        focusBeforeModal=previousFocus;focusBeforeModalId=previousFocusId;
+        if((inOnboarding||!rollNotice)&&knowledgeFocusId)document.getElementById(knowledgeFocusId)?.focus({preventScroll:true});
+      }
+    };
+    openModal(entry.title,h('article',{class:'v8-card-knowledge-panel'},
+      entry.body.map(text=>p(text)),
+      entry.gameNote&&h('section',{class:'v8-knowledge-game-note'},h('h3',{},'遊戲中的簡化'),p(entry.gameNote)),
+      entry.question&&h('section',{class:'v8-knowledge-question'},h('h3',{},'想一想'),p(entry.question)),
+      h('section',{class:'v8-knowledge-sources'},h('h3',{},'資料來源'),h('ul',{},entry.sources.map(source=>h('li',{},link(source.label,source.url)))))
+    ),null,null,dismiss,closeLabel);
+    knowledgeOpen=true;
+    autoFlow.update(autoCandidate()?.key,{blocked:true});
+    scheduleAutoFlow();
+  }
+  function selectCard(id, moveFocus, {silent=false} = {}) {
     const pr=E.projects(game).find(p=>p.id===id), reason=cardReason(id);
-    sound('card');
-    const detail = window.ISLAND_UI ? new window.ISLAND_UI.CardView({h,costTokens,piece}).detail(pr,{holdings:game.holdings[E.ROLES.findIndex(r=>r.id===(mode==='local'?(E.currentActor(game)||actor):selfRole))],targets:turns.targets(pr),reason}) : h('div',{},p(pr.effect),p('可放：'+turns.targets(pr).map(z=>z.country+' '+z.name).join('、')));
+    if(!silent)sound('card');
+    const detail = window.ISLAND_UI ? new window.ISLAND_UI.CardView({h,costTokens,piece}).detail(pr,{holdings:game.holdings[E.ROLES.findIndex(r=>r.id===(mode==='local'?(E.currentActor(game)||actor):selfRole))],targets:turns.targets(pr),reason,onKnowledge:cardId=>showCardKnowledge(cardId,{onReturn:()=>selectCard(id,moveFocus,{silent:true}),closeLabel:'返回卡牌詳情'})}) : h('div',{},p(pr.effect),p('可放：'+turns.targets(pr).map(z=>z.country+' '+z.name).join('、')));
     openModal(pr.name,[detail],reason?null:'選擇地圖位置',()=>{
       selectedProject=id;selectedZone=null;render(false);
       if(moveFocus) document.querySelector('.map-slot.legal')?.focus({preventScroll:true});
@@ -564,7 +590,7 @@
     const current=E.currentActor(game), owner=mode==='local'?(current||actor):selfRole, i=E.ROLES.findIndex(r=>r.id===owner);
     const cards=game.cardMode ? (game.hands?.[i]||[]) : E.projects(game).map(p=>p.id);
     const heading=game.drawPending?.includes(owner)?'請先整理手牌':game.pending?(owns(game.pending.to)?'收到交換提案':'等待交換回應'):!current?'本輪完成':current!==owner?'等待'+roleNames[current]:!game.prepared?'準備本輪補牌':!game.rolled?'補牌完成，等待危機強度':'你的手牌';
-    return new window.ISLAND_UI.HandView({h,token,costTokens,btn,piece}).render({cards,projects:E.projects(game),holdings:game.holdings[i],heading,deckCount:game.deckCount??game.deck?.length??0,busy,onSelect:id=>selectCard(id,true),reason:cardReason,targets:pr=>turns.targets(pr)});
+    return new window.ISLAND_UI.HandView({h,token,costTokens,btn,piece}).render({cards,projects:E.projects(game),holdings:game.holdings[i],heading,deckCount:game.deckCount??game.deck?.length??0,busy,onSelect:id=>selectCard(id,true),onKnowledge:showCardKnowledge,reason:cardReason,targets:pr=>turns.targets(pr)});
   }
   function allocationView() {
     const pending=game.allocationPending||[], owner=mode==='local'?pending[0]:selfRole;
@@ -615,7 +641,8 @@
     if(!project)return;
     const resolve=async replaceIndex=>{actor=owner;const ok=await command({type:'resolveDraw',replaceIndex,round:expectedRound});if(ok){drawChoiceOpen=false;closeModal();render(false);scheduleBot();}};
     const cardView=new window.ISLAND_UI.CardView({h,costTokens,piece});
-    openModal('手牌已滿：保留哪 5 張？',h('section',{class:'v7-hand-choice'},p(playerLabel(owner)+'抽到新牌；可替換一張舊牌，或保留原本手牌。'),cardView.render(project,{detail:true}),h('div',{class:'v7-hand-choice-cards'},game.hands[i].map((old,index)=>h('div',{},cardView.render(E.projects(game).find(p=>p.id===old),{detail:true}),btn('換掉：'+projectNames[old],()=>resolve(index),'secondary',busy)))),h('div',{class:'v7-hand-choice-actions'},btn('保留原本 5 張',()=>resolve(null),'primary',busy))),null,null,()=>{drawChoiceOpen=false;},'稍後決定');
+    const onKnowledge=id=>showCardKnowledge(id,{onReturn:()=>{drawChoiceOpen=false;showDrawChoice();},closeLabel:'返回換牌選擇'});
+    openModal('手牌已滿：保留哪 5 張？',h('section',{class:'v7-hand-choice'},p(playerLabel(owner)+'抽到新牌；可替換一張舊牌，或保留原本手牌。'),cardView.render(project,{detail:true,onKnowledge,knowledgeId:'draw-new-card-knowledge'}),h('div',{class:'v7-hand-choice-cards'},game.hands[i].map((old,index)=>h('div',{},cardView.render(E.projects(game).find(p=>p.id===old),{detail:true,index,onKnowledge,knowledgeId:'draw-old-card-'+index+'-knowledge'}),btn('換掉：'+projectNames[old],()=>resolve(index),'secondary',busy)))),h('div',{class:'v7-hand-choice-actions'},btn('保留原本 5 張',()=>resolve(null),'primary',busy))),null,null,()=>{drawChoiceOpen=false;},'稍後決定');
     drawChoiceOpen=true;
   }
   function autoCandidate() {
@@ -666,10 +693,10 @@
   }
 
   function openModal(title, nodes, confirmText, onConfirm, onDismiss, closeLabel='返回地圖') {
-    mobileMenuOpen = false;
+    mobileMenuOpen = false;knowledgeOpen=false;
     const root = document.getElementById('modal-root');
     if (!root.firstChild && document.activeElement !== document.body) { focusBeforeModal = document.activeElement; focusBeforeModalId = focusBeforeModal?.id; }
-    const close = () => { mobileMenuOpen = false; root.replaceChildren(); document.body.classList.remove('modal-open'); if (onDismiss) onDismiss(); scheduleAutoFlow(); scheduleBot(); const returnTo = (focusBeforeModalId && document.getElementById(focusBeforeModalId)) || focusBeforeModal; if (returnTo?.isConnected) returnTo.focus({ preventScroll: true }); else main.focus({ preventScroll: true }); };
+    const close = () => { mobileMenuOpen = false; knowledgeOpen=false; root.replaceChildren(); document.body.classList.remove('modal-open'); if (onDismiss) onDismiss(); scheduleAutoFlow(); scheduleBot(); if(root.firstChild)return; const returnTo = (focusBeforeModalId && document.getElementById(focusBeforeModalId)) || focusBeforeModal; if (returnTo?.isConnected) returnTo.focus({ preventScroll: true }); else main.focus({ preventScroll: true }); };
     const dialog = h('div', { class: 'modal' + (nodes?.classList?.contains('prop-trade') ? ' trade-sheet' : ''), role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'modal-title', tabindex: -1 }, h('h2', { id: 'modal-title' }, title), nodes, h('div', { class: 'inline-actions' }, confirmText && btn(confirmText, () => { close(); onConfirm(); }), btn(closeLabel, close, 'secondary')));
     if (nodes?.classList?.contains('prop-trade')) { const actions = nodes.querySelector('.trade-actions'); if (actions) dialog.querySelector('.inline-actions').prepend(actions); }
     const backdrop = h('div', { class: 'modal-backdrop', onkeydown: e => {

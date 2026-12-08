@@ -13,10 +13,11 @@
   ]);
 
   class OnboardingGuide {
-    constructor({ h, onExit, returnLabel = '開始遊玩', liveRoom = false }) {
+    constructor({ h, onExit, onKnowledge, returnLabel = '開始遊玩', liveRoom = false }) {
       if (typeof h !== 'function' || typeof onExit !== 'function') throw new TypeError('教學需要畫面與離開處理器。');
       this.h = h;
       this.onExit = onExit;
+      this.onKnowledge = onKnowledge;
       this.returnLabel = returnLabel;
       this.liveRoom = liveRoom;
       this.index = 0;
@@ -51,7 +52,7 @@
         const names = {m:'物資', t:'技術', b:'預算'};
         const view = new root.ISLAND_UI.CardView({h,
           costTokens: cost => Object.entries(cost).map(([key,n]) => h('span', {}, names[key] + ' ' + n))});
-        return h('div', {class:'onboarding-card-preview'}, view.render(project, {detail:true}));
+        return h('div', {class:'onboarding-card-preview'}, view.render(project, {detail:true,onKnowledge:this.onKnowledge,knowledgeId:'onboarding-card-'+this.index+'-'+project.id+'-knowledge'}));
       };
       if (kind === 'allocation') return h('div', { class: 'onboarding-scene onboarding-allocation', 'aria-label': '物資、技術、預算各三點，共九點' },
         ['物資', '技術', '預算'].map(name => h('span', { class: 'onboarding-resource' }, h('span', {}, name), h('strong', {}, '3'))),

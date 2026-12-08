@@ -13,23 +13,29 @@
   }
   class CardView {
     constructor({h, costTokens, piece}) { this.h=h; this.costTokens=costTokens; this.piece=piece; }
-    render(project, {holdings, onSelect, index=0, count=1, busy=false, detail=false}={}) {
+    render(project, {holdings, onSelect, onKnowledge, knowledgeId, index=0, count=1, busy=false, detail=false}={}) {
       const h=this.h, position=fanPosition(index,count);
+      const cardId='play-card-'+project.id+'-'+index;
+      const letters=Array.from(project.name);
+      const title=letters.length===4&&letters.every(char=>/[\u3400-\u9fff]/.test(char))
+        ? [h('span',{class:'v8-card-name-line'},letters.slice(0,2).join('')),h('span',{class:'v8-card-name-line'},letters.slice(2).join(''))]
+        : project.name;
       const missing=holdings && Object.keys(project.cost).some(k=>holdings[k]<project.cost[k]);
-      const attrs={class:'play-card v5-card v6-card v7-card'+(project.sideEffectText?' has-side-effect':'')+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
-      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(project.sideEffectText?'，代價：'+project.sideEffectText:'')+(missing?'，資源不足，點選查看':'，拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
+      const attrs={class:'play-card v5-card v6-card v7-card v8-card-main'+(project.sideEffectText?' has-side-effect':'')+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
+      if(onSelect) Object.assign(attrs,{id:cardId,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(project.sideEffectText?'，代價：'+project.sideEffectText:'')+(missing?'，資源不足，點選查看':'，拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
       const card = h(onSelect?'button':'article',attrs,
-        h('strong',{class:'card-title'},project.name),
+        h('strong',{class:'card-title'},title),
         h('span',{class:'card-cost'},this.costTokens(project.cost,holdings)),
         h('span',{class:'card-photo'},h('img',{src:cardImage(project.id),alt:'',draggable:false})),
         h('span',{class:'play-card-effect'},project.shortEffect||EFFECTS[project.id]||project.effect),
         project.sideEffectText&&h('span',{class:'v7-card-side-effect'},project.sideEffectText));
       if(!detail) { card.style.setProperty('--fan-angle',position.angle+'deg'); card.style.setProperty('--fan-drop',position.lift+'px'); card.style.setProperty('--card-order',String(index)); }
-      return card;
+      const knowledge=onKnowledge&&h('button',{class:'v8-card-knowledge',id:knowledgeId||(detail?'card-detail-'+project.id+'-'+index:cardId)+'-knowledge',type:'button','aria-label':project.name+'的小知識',title:'小知識',disabled:busy,onpointerdown:event=>event.stopPropagation?.(),onclick:event=>{event.stopPropagation?.();onKnowledge(project.id);}},h('span',{'aria-hidden':true},'i'));
+      return h('div',{class:'v8-card-object'+(detail?' v8-card-object--detail':'')+(onKnowledge?' has-knowledge':''),'data-project':project.id},card,knowledge);
     }
-    detail(project,{holdings,targets=[],reason}={}) {
+    detail(project,{holdings,targets=[],reason,onKnowledge,knowledgeId}={}) {
       const h=this.h;
-      return h('div',{class:'v5-card-detail v6-card-detail'},this.render(project,{holdings,detail:true}),
+      return h('div',{class:'v5-card-detail v6-card-detail'},this.render(project,{holdings,detail:true,onKnowledge,knowledgeId}),
         h('div',{class:'v5-card-explanation'},h('p',{class:'v5-card-rule'},project.effect),
           h('strong',{},'可以放在哪裡'),
           h('ul',{class:'v5-target-list'},targets.map(target=>h('li',{},h('span',{},target.name||target),target.country&&h('small',{},target.country)))),
@@ -39,12 +45,12 @@
   }
   class HandView {
     constructor(deps) { this.h=deps.h; this.cardView=new CardView(deps); }
-    render({cards=[],projects=[],holdings,heading='你的手牌',deckCount=0,busy=false,onSelect}) {
+    render({cards=[],projects=[],holdings,heading='你的手牌',deckCount=0,busy=false,onSelect,onKnowledge}) {
       const h=this.h;
       const strip=h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'你的正面手牌，最多五張：橫向滑動或用前後按鈕找牌，按住卡牌拖曳，也可以點牌查看'},
         h('div',{class:'play-cards v5-hand-fan v7-hand-row','data-count':cards.length},cards.map((id,index)=>{
           const project=projects.find(p=>p.id===id);
-          return project&&h('div',{class:'v6-hand-slot'},this.cardView.render(project,{holdings,onSelect,index,count:cards.length,busy}));
+          return project&&h('div',{class:'v6-hand-slot'},this.cardView.render(project,{holdings,onSelect,onKnowledge,index,count:cards.length,busy}));
         })));
       const move=direction=>strip.scrollBy({left:direction*Math.max(80,strip.clientWidth*.8),behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       const previous=h('button',{class:'v6-hand-page',type:'button','aria-label':'查看前面的手牌',onclick:()=>move(-1)},'前');
