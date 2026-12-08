@@ -111,3 +111,20 @@
   .onboarding-example-card { width:96px; }
   .onboarding-example-site { min-width:80px; padding:8px; gap:6px; }
 }
+
+/* v6: same CardView and local photograph as the playable hand. The shared
+   card stylesheet owns its print treatment; the guide only sets its scale. */
+.onboarding-card-preview { flex:0 0 120px; width:120px; }
+.onboarding-card-preview .v5-card { width:100%; height:auto; aspect-ratio:63/88; margin:0; transform:none; cursor:default; }
+.onboarding-card-preview .card-cost { display:flex; justify-content:center; flex-wrap:wrap; gap:3px 7px; }
+.onboarding-card-preview .card-cost > span { white-space:nowrap; font-size:.75rem; }
+.onboarding-card-preview .card-title { font-size:1rem; }
+.onboarding-card-preview .play-card-effect { font-size:.875rem; }
+.onboarding-card-preview .card-photo { min-height:0; overflow:hidden; }
+.onboarding-card-preview .card-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.onboarding-flow,.onboarding-relation { align-items:center; }
+.onboarding-card-steps { flex:1 1 110px; max-width:170px; }
+.onboarding-card-steps .onboarding-token { font-size:.875rem; }
+@media (orientation:landscape) and (max-height:450px) {
+  .onboarding-card-preview { flex-basis:108px; width:108px; }
+}

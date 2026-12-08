@@ -5,9 +5,9 @@
   // credentials or persistent storage. Closing it only invokes onExit once.
   const lessons = Object.freeze([
     Object.freeze({ title: '先決定你的起始資源', text: '把 9 點分配給物資、技術、預算，每種至少 1 點。也可以保留 3、3、3，直接開始。', note: '這是你的開局資源，不是三國共用的民生、通訊與信任。之後每輪仍會取得本國特產。', scene: 'allocation' }),
-    Object.freeze({ title: '骰子決定補給和事件', text: '每輪先手擲一次：1、2 補物資，3、4 補技術，5、6 補預算。三國各得 1 份，再各拿本國特產 2 份、抽 1 張牌。', note: '點數不是移動步數，也不是地點編號。骰面還決定本輪結束的事件；起手 3 張，手牌最多 7 張，滿牌不抽。', scene: 'dice' }),
-    Object.freeze({ title: '卡牌是行動，六個點是地點', text: '例如「配送」可放港口、城鎮或轉運站，讓三國共用的民生 +2，上限 6。選牌後，能使用的設施會亮起。', note: '每張牌都寫效果與成本，完整詳情列出可放地點。島嶼屬於不同國家；你也能到外國執行卡牌。', scene: 'relation' }),
-    Object.freeze({ title: '選一張牌，完成這個回合', text: '點手牌看詳情，再選亮起的地點。確認後才扣資源，卡牌飛向設施，然後自動交棒。', note: '每國每輪最多出 1 張。沒有合適的牌，可以先交換資源或略過回合；未出的牌留在手上。', scene: 'place' }),
+    Object.freeze({ title: '骰子決定補給和事件', text: '按住骰子，拉動後放開；也能點「擲骰」。每輪先手擲一次：1、2 補物資，3、4 補技術，5、6 補預算。', note: '三國各得 1 份骰面資源、本國特產 2 份、抽 1 張牌。點數不是移動步數，也不是地點編號；骰面也決定輪末事件。起手 3 張，手牌最多 7 張，滿牌不抽。', scene: 'dice' }),
+    Object.freeze({ title: '卡牌是行動，六個點是地點', text: '例如「配送」可放港口、城鎮或轉運站，讓三國共用的民生 +2，上限 6。拿起卡牌時，能使用的設施會亮起。', note: '每張牌都寫效果與成本，完整詳情列出可放地點。島嶼屬於不同國家；你也能到外國執行卡牌。', scene: 'relation' }),
+    Object.freeze({ title: '選一張牌，完成這個回合', text: '往上拖動手牌到亮起的地點，放開後確認。也能點手牌看詳情，再點地點。確認後才扣資源，然後自動交棒。', note: '左右滑動看其他手牌；拖到其他位置就收回，不扣資源。每國每輪最多出 1 張；可先交換資源，也可略過回合，未出的牌留在手上。', scene: 'place' }),
     Object.freeze({ title: '自己報價，對方決定', text: '每回合可提出 1 次交換：設定交出和想要的種類、數量。對方接受或拒絕；雙方同意並能履行才交換，拒絕不扣資源。', note: '看不到對方庫存和手牌。公平不一定是 1 換 1；條件要清楚，雙方也都有拒絕的權利。交易要在出牌之前。', scene: 'trade' }),
     Object.freeze({ title: '共同守住，再比分數', text: '每輪結算事件。民生、通訊、信任任一項降到 0，三國都輸；六輪後都至少 2，繁榮最高者獲勝。', note: '完成項目獲得 2 繁榮。本輪先成交，再到交易對象的國家完成項目，雙方各加 1 分。', scene: 'countries' })
   ]);
@@ -45,9 +45,14 @@
     scene(kind) {
       const h = this.h;
       const label = (text, cls = '') => h('span', { class: 'onboarding-token ' + cls }, text);
-      const card = () => h('span', { class: 'onboarding-example-card' },
-        h('strong', {}, '配送'), h('span', { class: 'onboarding-example-art', 'aria-hidden': 'true' }, h('img', { src: 'assets/cards/supply.jpg', alt: '' })),
-        h('span', {}, '民生 +2'), h('small', { class: 'onboarding-example-cost' }, h('span', {}, '物資2'), h('span', {}, '預算1')));
+      // Reuse the production card and rules: no parallel card template, path or cost.
+      const card = () => {
+        const project = root.ISLAND_ENGINE.projects({cardMode:true}).find(p => p.id === 'supply');
+        const names = {m:'物資', t:'技術', b:'預算'};
+        const view = new root.ISLAND_UI.CardView({h,
+          costTokens: cost => Object.entries(cost).map(([key,n]) => h('span', {}, names[key] + ' ' + n))});
+        return h('div', {class:'onboarding-card-preview'}, view.render(project, {detail:true}));
+      };
       if (kind === 'allocation') return h('div', { class: 'onboarding-scene onboarding-allocation', 'aria-label': '物資、技術、預算各三點，共九點' },
         ['物資', '技術', '預算'].map(name => h('span', { class: 'onboarding-resource' }, h('span', {}, name), h('strong', {}, '3'))),
         h('small', { class: 'onboarding-shared' }, '共 9 點，可自由調整'));
@@ -64,8 +69,8 @@
       if (kind === 'relation') return h('div', { class: 'onboarding-scene onboarding-relation', 'aria-label': '配送卡可在海港國的港口執行，讓共同民生加二' },
         card(), h('span', { class: 'onboarding-example-site' }, h('small', {}, '海港國'), h('strong', {}, '港口'), label('可放配送', 'mini-location')),
         h('small', { class: 'onboarding-shared' }, '地點決定在哪裡做；牌決定做什麼'));
-      return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '點手牌看成本與效果，選位置，確認出牌後自動交棒' },
-        card(), h('span', { class: 'onboarding-card-steps' }, label('點牌看詳情'), label('選亮起地點', 'mini-location'), label('出牌並交棒')));
+      return h('div', { class: 'onboarding-scene onboarding-flow', 'aria-label': '拖手牌到亮起地點，放開並確認出牌；拖到其他位置可取消' },
+        card(), h('span', { class: 'onboarding-card-steps' }, label('拿起手牌'), label('拖到亮起地點', 'mini-location'), label('放開並確認')));
     }
 
     draw() {

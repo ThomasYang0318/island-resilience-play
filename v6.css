@@ -1,0 +1,100 @@
+/* v6: the map owns the flexible space; a compact card rack owns a fixed track.
+   Colors keep the established printed nautical board, not a second visual skin. */
+:root { --v6-paper:#f6f1e4; --v6-ink:#213e48; --v6-sea:#234f5d; --v6-brass:#d4b66c; --v6-mist:#b9d0cc; }
+.v6-card { box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:22px 20px minmax(0,1fr) 22px; width:120px; height:167.62px; aspect-ratio:63/88; padding:4px; gap:0; border:2px solid var(--v6-brass); border-radius:7px; background:var(--v6-paper); color:var(--v6-ink); text-align:center; overflow:hidden; box-shadow:0 3px 0 #917747; }
+.v6-card > .card-title { grid-row:1; font-size:16px; line-height:22px; white-space:nowrap; }
+.v6-card > .card-cost { grid-row:2; display:flex; align-items:center; justify-content:center; margin:0; padding:0; }
+.v6-card > .card-photo { position:relative; grid-row:3; display:block; width:100%; height:100%; min-height:0; overflow:hidden; border-radius:3px; background:#8aaba6; }
+.v6-card .card-photo img,.v5-home-card img { display:block; width:100%; height:100%; object-fit:cover; filter:grayscale(.28) sepia(.16) saturate(.65) contrast(1.12); }
+.v6-card .card-photo::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(135deg,#729d9c28,#e0c17e26),radial-gradient(#24475322 .5px,transparent .7px); background-size:auto,3px 3px; mix-blend-mode:multiply; }
+.v6-card > .play-card-effect { grid-row:4; display:block; color:var(--v6-ink); font-size:14px; line-height:22px; font-weight:650; white-space:nowrap; }
+body.board-mode .game-surface.v3-surface.v5-surface { --rack-height:214px; --rack-card-width:106px; --rack-card-height:148.06px; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-workspace { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) var(--rack-height); align-content:stretch; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-board-area { min-height:0; height:100%; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-command,
+body.board-mode .game-surface.v3-surface.v5-surface .play-command:has(.placement-preview) { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 170px; grid-template-rows:28px minmax(0,1fr); width:100%; height:var(--rack-height); min-height:var(--rack-height); max-height:var(--rack-height); gap:0 14px; padding:4px 10px 7px; align-items:stretch; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-command > .play-inventory { grid-column:1/-1; grid-row:1; height:28px; min-height:28px; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-command-body,
+body.board-mode .game-surface.v3-surface.v5-surface .play-command:has(.placement-preview) .play-command-body { grid-column:1; grid-row:2; height:100%; min-height:0; align-self:stretch; overflow:hidden; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand { position:relative; height:100%; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-hand-heading { min-height:20px; height:20px; margin:0; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-scroll { height:calc(var(--rack-card-height) + 14px); padding:5px 5px 9px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan { width:max-content; min-width:100%; height:var(--rack-card-height); padding:0; gap:8px; align-items:center; justify-content:center; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-card { flex:0 0 var(--rack-card-width); width:var(--rack-card-width); height:var(--rack-card-height); min-height:0; grid-template-rows:20px 18px minmax(0,1fr) 20px; margin:0; padding:3px; scroll-snap-align:center; touch-action:pan-x; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:grab; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-card + .v6-card { margin-left:0; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .card-title,
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .play-card-effect { font-size:14px; line-height:20px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .tokenline { gap:3px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .prop-token img { width:13px; height:13px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .prop-token strong { font-size:14px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card .card-photo img { filter:grayscale(.28) sepia(.16) saturate(.65) contrast(1.12); }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-empty-hand { position:absolute; top:24px; left:0; width:100%; height:var(--rack-card-height); margin:0; padding:16px; text-align:center; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-actionbar { grid-column:2; grid-row:2; grid-template-columns:1fr; grid-template-rows:44px 44px; align-self:center; height:auto; }
+body.board-mode .game-surface.v3-surface.v5-surface .v3-country { cursor:default; box-shadow:none; user-select:none; }
+/* Confirmation occupies the existing rack, never adds a row to the board. */
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel { position:absolute; inset:0; z-index:40; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 44px; width:100%; height:100%; min-height:0; max-height:none; margin:0; padding:10px; gap:6px; border:1px solid #adc4bd; border-radius:12px 12px 5px 5px; background:#173c48; color:#f6f1e4; box-shadow:none; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .placement-content { display:flex; flex-flow:row wrap; align-content:flex-start; align-items:flex-start; justify-content:flex-start; min-height:0; max-height:none; padding:0 3px; gap:6px 14px; overflow-y:auto; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .selected-kit { display:flex; align-items:center; width:100%; gap:8px; min-height:30px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .selected-kit > strong { font-size:16px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .selected-kit .tokenline { color:#f6f1e4; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel :is(.card-detail-effect,.place-target,.error) { width:100%; min-height:0; margin:0; padding:0; line-height:1.45; font-size:14px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .compact-targets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:2px; margin:0; width:100%; overflow:visible; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .compact-targets .button { width:100%; min-width:0; min-height:44px; white-space:normal; line-height:1.25; padding:5px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .placement-actions { grid-row:2; width:100%; align-self:end; }
+/* Card detail stays readable at phone heights: illustration and rules share a row. */
+.v5-card-detail.v6-card-detail { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:start; gap:16px; }
+.v6-card-detail .v6-card.v5-card--detail { width:150px; height:209.52px; margin:0; padding:5px; grid-template-rows:25px 23px minmax(0,1fr) 25px; border-width:2px; }
+.v6-card-detail .v6-card > .card-title { font-size:19px; line-height:25px; }
+.v6-card-detail .v6-card > .play-card-effect { font-size:14px; line-height:25px; }
+.v6-card-detail .v5-card-explanation { min-width:0; }
+.v6-card-detail .v5-card-explanation p { display:block; margin:0 0 12px; font-size:16px; line-height:1.6; }
+.v6-card-detail .v5-card-explanation .small { font-size:14px; }
+.v6-card-detail .v5-target-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0; margin:8px 0 12px; gap:6px; list-style:none; }
+.v6-card-detail .v5-target-list li { min-width:0; display:flex; flex-direction:column; gap:3px; padding:7px; background:#e2e8dd; border:1px solid #bacbbf; border-radius:4px; font-size:14px; line-height:1.35; }
+.v6-card-detail .v5-target-list small { font-size:12px; color:#48645d; }
+.modal:has(.v6-card-detail) { width:min(620px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow-y:auto; }
+.modal:has(.v6-card-detail) > .inline-actions { position:sticky; bottom:-1px; padding-top:12px; background:#f5f2e8; }
+.card-drag-ghost { position:fixed!important; z-index:1200!important; pointer-events:none!important; margin:0!important; transform-origin:center!important; opacity:.94; box-shadow:0 12px 25px #102b3677!important; }
+.card-drag-ghost .v6-card { width:100%; height:100%; }
+body.card-drag-active { cursor:grabbing; user-select:none; -webkit-user-select:none; }
+body.card-drag-active .map-slot.legal { outline:2px solid #fff4ab; outline-offset:3px; }
+body.board-mode .game-surface.v3-surface.v5-surface .map-slot.drag-target { border-color:#fff6bd; background:#f8e6a8d9; box-shadow:0 0 0 5px #e3c27177; }
+@media (hover:hover) { body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v6-card:hover:not(:disabled) { transform:translateY(-3px) rotate(0); } }
+@media (max-width:600px) and (orientation:portrait) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-height:228px; --rack-card-width:94px; --rack-card-height:131.30px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command,
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command:has(.placement-preview) { grid-template-columns:minmax(0,1fr); grid-template-rows:26px minmax(0,1fr) 44px; padding:3px 6px 5px; gap:0; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command > .play-inventory { min-height:26px; height:26px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-actionbar { grid-column:1; grid-row:3; height:44px; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:44px; gap:8px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .compact-targets { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel { padding:8px; }
+ .v5-card-detail.v6-card-detail { grid-template-columns:108px minmax(0,1fr); gap:12px; }
+ .v6-card-detail .v6-card.v5-card--detail { width:108px; height:150.86px; padding:3px; grid-template-rows:21px 20px minmax(0,1fr) 21px; }
+ .v6-card-detail .v6-card > .card-title { font-size:16px; line-height:21px; }
+ .v6-card-detail .v6-card > .play-card-effect { line-height:21px; }
+ .v6-card-detail .v6-card .prop-token img { width:14px; height:14px; }
+ .v6-card-detail .v6-card .prop-token strong { font-size:14px; }
+ .v6-card-detail .v6-card .tokenline { gap:3px; }
+ .v6-card-detail .v5-card-explanation p { font-size:14px; line-height:1.5; margin-bottom:10px; }
+ .v6-card-detail .v5-target-list { grid-template-columns:minmax(0,1fr); }
+ .modal:has(.v6-card-detail) { padding:14px; }
+ body:has(.v3-surface.v5-surface) .toast { bottom:238px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-height:100%; --rack-card-width:94px; --rack-card-height:131.30px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-workspace { grid-template-columns:minmax(0,1fr) 280px; grid-template-rows:minmax(0,1fr); }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command,
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command:has(.placement-preview) { grid-template-columns:minmax(0,1fr); grid-template-rows:28px minmax(0,1fr) 44px; padding:4px 6px; gap:0; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-command-body { display:flex; align-items:center; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v5-hand { height:auto; width:100%; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-actionbar { grid-column:1; grid-row:3; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:44px; height:44px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v6-placement-panel .compact-targets { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .v5-card-detail.v6-card-detail { grid-template-columns:120px minmax(0,1fr); }
+ .v6-card-detail .v6-card.v5-card--detail { width:120px; height:167.62px; grid-template-rows:22px 20px minmax(0,1fr) 22px; }
+ .v6-card-detail .v6-card > .card-title,.v6-card-detail .v6-card > .play-card-effect { line-height:22px; }
+}
+@media (prefers-reduced-motion:reduce) { .card-drag-ghost,.v6-card { transition:none!important; } }
+/* Photography remains licensed photography, unified by the same print treatment. */
+.v6-card[data-project="cooperate"] .card-photo img { object-position:center 58%; }
+.v6-card[data-project="build"] .card-photo img { filter:grayscale(.2) sepia(.12) saturate(.72) contrast(1.04) brightness(1.12); }
+body.board-mode .game-surface.v3-surface.v5-surface .v6-card[data-project="build"] .card-photo img { filter:grayscale(.2) sepia(.12) saturate(.72) contrast(1.04) brightness(1.12); }

@@ -2,35 +2,35 @@
 (function (root) {
   'use strict';
   const ASSET = './assets/cards/';
-  const EFFECTS = { supply:'民生 +2', repair:'通訊 +2', verify:'信任 +2', cooperate:'下輪減傷', build:'每輪補給 +1' };
+  const EFFECTS = { supply:'民生 +2', repair:'通訊 +2', verify:'信任 +2', cooperate:'下輪減傷', build:'補給 +1' };
   const RESOURCES = { m:'物資', t:'技術', b:'預算' };
   const PROP = { m:'crate', t:'tools', b:'coins' };
   function fanPosition(index, count) {
     const offset = index - (count - 1) / 2;
-    return { angle: Math.max(-8, Math.min(8, offset * 3)), lift: Math.min(9, Math.abs(offset) * 3) };
+    return { angle: Math.max(-8, Math.min(8, offset * 1.2)), lift: Math.min(3, Math.abs(offset)) };
   }
   class CardView {
     constructor({h, costTokens, piece}) { this.h=h; this.costTokens=costTokens; this.piece=piece; }
     render(project, {holdings, onSelect, index=0, count=1, busy=false, detail=false}={}) {
       const h=this.h, position=fanPosition(index,count);
       const missing=holdings && Object.keys(project.cost).some(k=>holdings[k]<project.cost[k]);
-      const attrs={class:'play-card v5-card'+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
-      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(missing?'，資源不足，點選查看':'，點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
+      const attrs={class:'play-card v5-card v6-card'+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
+      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(missing?'，資源不足，點選查看':'，向上拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
       const card = h(onSelect?'button':'article',attrs,
         h('strong',{class:'card-title'},project.name),
         h('span',{class:'card-cost'},this.costTokens(project.cost,holdings)),
         h('span',{class:'card-photo'},h('img',{src:ASSET+project.id+'.jpg',alt:'',draggable:false})),
-        h('span',{class:'play-card-effect'},project.shortEffect||EFFECTS[project.id]||project.effect));
+        h('span',{class:'play-card-effect'},EFFECTS[project.id]||project.shortEffect||project.effect));
       if(!detail) { card.style.setProperty('--fan-angle',position.angle+'deg'); card.style.setProperty('--fan-drop',position.lift+'px'); card.style.setProperty('--card-order',String(index)); }
       return card;
     }
     detail(project,{holdings,targets=[],reason}={}) {
       const h=this.h;
-      return h('div',{class:'v5-card-detail'},this.render(project,{holdings,detail:true}),
+      return h('div',{class:'v5-card-detail v6-card-detail'},this.render(project,{holdings,detail:true}),
         h('div',{class:'v5-card-explanation'},h('p',{class:'v5-card-rule'},project.effect),
-          h('strong',{},'可出牌的位置'),
+          h('strong',{},'可以放在哪裡'),
           h('ul',{class:'v5-target-list'},targets.map(target=>h('li',{},h('span',{},target.name||target),target.country&&h('small',{},target.country)))),
-          h('p',{class:'small'},'選亮起的位置。確認出牌後，自動交棒。'),
+          h('p',{class:'small'},'拖到亮起的設施，或點選位置。確認後才扣資源並交棒。'),
           reason&&h('p',{class:'trade-feedback',role:'status'},reason)));
     }
   }
@@ -41,7 +41,7 @@
       return h('section',{class:'play-hand v5-hand','aria-labelledby':'hand-title'},
         h('div',{class:'play-hand-heading'},h('h2',{id:'hand-title'},heading),
           h('span',{class:'v5-deck','data-deck':'true','aria-label':'牌庫剩餘'+deckCount+'張'},h('img',{src:ASSET+'back.svg',alt:'',draggable:false}),h('small',{},cards.length+' 張手牌 · 牌庫 '+deckCount))),
-        h('div',{class:'v5-hand-scroll',tabindex:cards.length>4?'0':undefined,'aria-label':'手牌，可左右滑動'},
+        h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'手牌：左右滑動找牌，向上拖曳出牌；也可以點牌查看'},
           h('div',{class:'play-cards v5-hand-fan','data-count':cards.length},cards.map((id,index)=>{
             const project=projects.find(p=>p.id===id);
             return project&&this.cardView.render(project,{holdings,onSelect,index,count:cards.length,busy});
