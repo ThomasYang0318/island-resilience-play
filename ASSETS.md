@@ -21,4 +21,4 @@
 
 ## v7 原創風險牌與事件圖
 
-2026-12-08 為本專案繪製：`assets/cards/overload.svg`（超載運轉）、`assets/cards/requisition.svg`（優先徵用）、`assets/cards/blackout.svg`（區域停電）。不含外部圖片、字型或腳本。卡片的效果、代價及期限以 HTML 規則文字為準，圖像不代表現實設施能力。
+2026-12-08 為本專案繪製：`assets/cards/overload.svg`（超載供電）、`assets/cards/requisition.svg`（優先徵用）、`assets/cards/blackout.svg`（區域停電）。不含外部圖片、字型或腳本。卡片的效果、代價及期限以 HTML 規則文字為準，圖像不代表現實設施能力。
