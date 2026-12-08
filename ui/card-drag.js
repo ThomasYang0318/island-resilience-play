@@ -6,35 +6,36 @@
       Object.assign(this,{document,scope,canDrag,legalZones,onDrop,onReject});
       this.active=null; this.suppressUntil=0; this.listeners=[];
       this.listen(scope,'pointerdown',e=>this.down(e));
-      this.listen(document,'pointermove',e=>this.move(e));
+      this.listen(document,'pointermove',e=>this.move(e),{passive:false});
       this.listen(document,'pointerup',e=>this.up(e));
       this.listen(document,'pointercancel',()=>this.cancel());
-      this.listen(scope,'lostpointercapture',e=>{if(this.active?.started&&this.active.pointer===e.pointerId)this.cancel();},true);
+      this.listen(scope,'lostpointercapture',e=>{if(this.active?.pointer===e.pointerId)this.cancel();},true);
       this.listen(document,'keydown',e=>{if(e.key==='Escape'&&this.active){e.preventDefault();this.cancel();}});
       this.listen(document,'visibilitychange',()=>{if(document.hidden)this.cancel();});
       if(document.defaultView){this.listen(document.defaultView,'blur',()=>this.cancel());this.listen(document.defaultView,'resize',()=>this.cancel());}
       this.listen(scope,'click',e=>{if(Date.now()<this.suppressUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}},true);
       this.listen(scope,'dragstart',e=>{if(e.target.closest?.('.v5-card'))e.preventDefault();});
     }
-    listen(target,type,fn,capture=false){target.addEventListener(type,fn,capture);this.listeners.push(()=>target.removeEventListener(type,fn,capture));}
+    listen(target,type,fn,options=false){target.addEventListener(type,fn,options);this.listeners.push(()=>target.removeEventListener(type,fn,options));}
     down(e){
       if(this.active||e.isPrimary===false||(e.button!=null&&e.button!==0))return;
       const card=e.target.closest?.('.v5-card[data-project]');
       if(!card||!this.scope.contains(card)||card.disabled)return;
       const id=card.dataset.project;
-      this.active={id,card,pointer:e.pointerId,x:e.clientX,y:e.clientY,started:false,touch:e.pointerType==='touch'};
+      this.active={id,card,pointer:e.pointerId,x:e.clientX,y:e.clientY,started:false};
+      // Capture while the pointer is down, before it can move off the small card.
+      // CSS touch-action:none on the card prevents the browser claiming its drag as a pan.
+      // Do not preventDefault here: a stationary touch must still produce a normal click.
+      try{card.setPointerCapture(e.pointerId);}catch{/* Document listeners still support environments without capture. */}
     }
     move(e){
       const a=this.active;if(!a||a.pointer!==e.pointerId)return;
       const dx=e.clientX-a.x,dy=e.clientY-a.y;
       if(!a.started){
         if(Math.hypot(dx,dy)<9)return;
-        // A horizontal touch is the hand's native scroll, not a card play.
-        if(a.touch&&Math.abs(dx)>Math.abs(dy)*1.2){this.cancel();return;}
         const reason=this.canDrag(a.id);
         if(reason){this.suppressUntil=Date.now()+450;this.cancel();this.onReject?.(reason);return;}
         a.started=true;this.suppressUntil=Date.now()+450;
-        try{a.card.setPointerCapture(e.pointerId);}catch{/* capture can be unavailable after a synchronous repaint */}
         const rect=a.card.getBoundingClientRect();
         a.ghost=a.card.cloneNode(true);a.ghost.removeAttribute('id');a.ghost.removeAttribute('tabindex');a.ghost.setAttribute('aria-hidden','true');
         a.ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));

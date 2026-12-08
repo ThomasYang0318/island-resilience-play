@@ -508,7 +508,7 @@
     const losses = E.shock(game);
     return h('button', { type: 'button', class: 'play-event', onclick: showMobileStatus, 'aria-label': (game.competitive ? (game.rolled ? E.EVENTS[game.event].name : '等待擲骰') : ['航運延誤', '通訊中斷', '協作考驗'][game.round]) + '，' + E.METRICS.map((name,i) => name + game.metrics[i] + '，結算減' + losses[i]).join('；') + '，查看詳情' },
       h('span', { class: 'play-event-name' }, h('strong', {}, (game.competitive ? (game.rolled ? E.EVENTS[game.event].name : '等待擲骰') : ['航運延誤', '通訊中斷', '協作考驗'][game.round])), null),
-      h('span', { class: 'play-services' }, E.METRICS.map((name, i) => h('span', { 'aria-label': name + game.metrics[i] }, piece(metricProps[i]), h('small', {}, name), h('strong', {}, game.metrics[i]), h('small', {class:'service-loss'}, '−' + losses[i])))),
+      h('span', { class: 'play-services service-meters' }, E.METRICS.map((name, i) => h('span', { class:'service-meter service-meter-'+i+(game.metrics[i]<=2?' is-low':''), 'aria-label': name + game.metrics[i] + ' / 6，輪末減' + losses[i] }, h('span',{class:'service-meter-heading'},h('span',{},name),h('strong',{},game.metrics[i],h('small',{},'/6'))),h('progress',{class:'service-health',max:6,value:game.metrics[i],'aria-label':name}),h('small',{class:'service-forecast'},'輪末 −'+losses[i])))),
       h('span', {class:'play-goal'}, game.competitive ? '結算不能歸零' : '三輪後皆≥2'),
       (game.currentProtection || game.nextProtection) && h('small', {class:'play-protection'}, game.currentProtection ? '本輪保護' : '下輪保護'), h('span', {class:'play-event-detail', 'aria-hidden':true}, '事件'));
   }
@@ -519,7 +519,7 @@
   }
   function showMobileMenu() {
     const go = fn => () => { closeModal(); fn(); };
-    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v6.0.0 · 配給、抽牌、交換、出牌。', 'small')]);
+    openModal('遊戲選單', [p(mode === 'local' ? '同桌模式' : playerLabel(selfRole) + ' · ' + (mode === 'single' ? '單人' : '房號 ' + room?.code)), mode === 'online' && [connectionBadge(), !connected && btn('重新連線', go(syncRoom), 'secondary', syncing)], h('div', { class: 'mobile-menu-grid' }, btn('音效設定', () => { closeModal(); window.ISLAND_CONTROLS?.openSound(document.getElementById('mobile-more')); }, 'secondary'), btn('全螢幕', () => { closeModal(); window.ISLAND_CONTROLS?.toggleFullscreen(); }, 'secondary'), btn('圖例與玩法', showLegend, 'secondary'), btn('操作教學', go(startTutorial), 'secondary', busy), btn('協商紀錄', showLog, 'secondary'), btn('切換模式', go(() => navigate('home')), 'secondary'), mode === 'online' && btn('離桌', leaveRoom, 'text', busy)), p('v6.1.0 · 配給、抽牌、交換、出牌。', 'small')]);
     mobileMenuOpen = true;
   }
   function playInventory(owner) {
@@ -673,7 +673,7 @@
       h('details', { class: 'history-list' }, h('summary', {}, '查看完整協商過程'), h('ol', { class: 'log-list' }, game.log.map(e => h('li', { class: 'log-entry' }, '第' + e.round + '輪 · ' + e.text)))),
       p('結果只代表本教學模型的表現，不代表真實應變能力或課程分數。重新整理前請下載需要的紀錄。', 'section-note'));
   }
-  function guideText() { return ['島嶼韌性｜活動企劃 v6.0.0',...C.guide.flatMap(s=>[s.title,s.text]),...rulesNodes().map(n=>n.textContent),'資料來源',...C.sources.map(s=>s.org+' '+s.title+' '+s.url)].join('\n\n'); }
+  function guideText() { return ['島嶼韌性｜活動企劃 v6.1.0',...C.guide.flatMap(s=>[s.title,s.text]),...rulesNodes().map(n=>n.textContent),'資料來源',...C.sources.map(s=>s.org+' '+s.title+' '+s.url)].join('\n\n'); }
   function reportText() { return ['島嶼韌性｜本次協商紀錄', '規則 ' + E.VERSION + ' · ' + E.SCENARIOS[game.scenario].code, E.outcome(game).title, E.METRICS.map((n, i) => n + '：' + game.metrics[i] + '/6').join('；'), '\n每輪取捨', ...game.rounds.map(r => '第' + r.number + '輪：' + (localNotes[r.number - 1] || r.note || '未填寫')), '\n協商過程', ...game.log.map(e => '第' + e.round + '輪 · ' + e.text), '\n我的可執行行動', reflection || '未填寫', '\n概念檢視作答（選項索引從1起算）', '前測：' + (preAnswers ? preAnswers.map(v => v + 1).join('、') : '未作答'), '後測：' + (postAnswers ? postAnswers.map(v => v + 1).join('、') : '未作答'), '\n本紀錄來自原創教學模擬，不代表真實政策效果、國家現況或正式學習成績。'].join('\n'); }
   function download(name, text) { const blob = new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); notify('已準備下載檔案。'); }
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selectedProject&&!busy&&main.contains(e.target)){e.preventDefault();clearSelection();}});

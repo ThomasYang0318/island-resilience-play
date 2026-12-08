@@ -15,7 +15,7 @@
       const h=this.h, position=fanPosition(index,count);
       const missing=holdings && Object.keys(project.cost).some(k=>holdings[k]<project.cost[k]);
       const attrs={class:'play-card v5-card v6-card'+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
-      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(missing?'，資源不足，點選查看':'，向上拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
+      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(missing?'，資源不足，點選查看':'，拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
       const card = h(onSelect?'button':'article',attrs,
         h('strong',{class:'card-title'},project.name),
         h('span',{class:'card-cost'},this.costTokens(project.cost,holdings)),
@@ -38,17 +38,32 @@
     constructor(deps) { this.h=deps.h; this.cardView=new CardView(deps); }
     render({cards=[],projects=[],holdings,heading='你的手牌',deckCount=0,busy=false,onSelect}) {
       const h=this.h;
+      const strip=h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'手牌：用前後按鈕找牌，按住卡牌拖曳；也可以點牌查看'},
+        h('div',{class:'play-cards v5-hand-fan','data-count':cards.length},cards.map((id,index)=>{
+          const project=projects.find(p=>p.id===id);
+          return project&&h('div',{class:'v6-hand-slot'},this.cardView.render(project,{holdings,onSelect,index,count:cards.length,busy}));
+        })));
+      const move=direction=>strip.scrollBy({left:direction*Math.max(80,strip.clientWidth*.8),behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      const previous=h('button',{class:'v6-hand-page',type:'button','aria-label':'查看前面的手牌',onclick:()=>move(-1)},'前');
+      const next=h('button',{class:'v6-hand-page',type:'button','aria-label':'查看後面的手牌',onclick:()=>move(1)},'後');
+      const update=()=>{ previous.disabled=strip.scrollLeft<=1; next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1; };
+      strip.addEventListener?.('scroll',update,{passive:true});
+      root.requestAnimationFrame?.(()=>{
+        if(!strip.isConnected) return;
+        update();
+        if(root.ResizeObserver) {
+          const observer=new root.ResizeObserver(()=>{ if(!strip.isConnected) observer.disconnect(); else update(); });
+          observer.observe(strip);
+        }
+      });
       return h('section',{class:'play-hand v5-hand','aria-labelledby':'hand-title'},
         h('div',{class:'play-hand-heading'},h('h2',{id:'hand-title'},heading),
-          h('span',{class:'v5-deck','data-deck':'true','aria-label':'牌庫剩餘'+deckCount+'張'},h('img',{src:ASSET+'back.svg',alt:'',draggable:false}),h('small',{},cards.length+' 張手牌 · 牌庫 '+deckCount))),
-        h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'手牌：左右滑動找牌，向上拖曳出牌；也可以點牌查看'},
-          h('div',{class:'play-cards v5-hand-fan','data-count':cards.length},cards.map((id,index)=>{
-            const project=projects.find(p=>p.id===id);
-            return project&&this.cardView.render(project,{holdings,onSelect,index,count:cards.length,busy});
-          }))),
+          h('span',{class:'v5-deck','data-deck':'true','aria-label':'牌庫剩餘'+deckCount+'張'},h('img',{src:ASSET+'back.svg',alt:'',draggable:false}),h('small',{},cards.length+' 張 · 牌庫 '+deckCount)),h('span',{class:'v6-hand-pager','aria-label':'切換手牌'},previous,next)),
+        strip,
         !cards.length&&h('p',{class:'v5-empty-hand'},'手牌用完了。下輪會補牌，也可以先交換或略過。'));
     }
   }
+
   class HomeView {
     constructor({h,board,piece}) { this.h=h; this.board=board; this.piece=piece; }
     render({modeButtons,options,secondary,resume,error}) {

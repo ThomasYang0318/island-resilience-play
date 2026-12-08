@@ -1,0 +1,22 @@
+/* Shared services read as health bars; the forecast remains separate from current health. */
+body.board-mode .game-surface.v3-surface.v5-surface .v3-statusband { height:60px; min-height:60px; flex-basis:60px; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-event { min-height:60px; height:auto; padding:5px 8px; gap:10px; }
+body.board-mode .game-surface.v3-surface.v5-surface .play-services.service-meters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; width:100%; min-width:0; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meters > .service-meter { display:flex; flex-direction:column; align-items:stretch; gap:3px; min-width:0; color:#f6f1e4; --health:#83c79a; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meters > .service-meter-1 { --health:#7ec9e1; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meters > .service-meter-2 { --health:#e6c477; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meters > .service-meter.is-low { --health:#ee9585; }
+.service-meter-heading { display:flex; align-items:baseline; justify-content:space-between; gap:3px; font-size:14px; line-height:17px; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meter-heading strong { font-size:15px; line-height:17px; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-meter-heading small { font-size:11px; margin-left:2px; opacity:.8; }
+.service-health { display:block; appearance:none; -webkit-appearance:none; border:1px solid #c1d9d077; width:100%; height:10px; border-radius:5px; overflow:hidden; background:#142f3c; }
+.service-health::-webkit-progress-bar { background:#142f3c; border-radius:5px; }
+.service-health::-webkit-progress-value { background:linear-gradient(to bottom,color-mix(in srgb,var(--health),white 15%),var(--health)); border-radius:4px; }
+.service-health::-moz-progress-bar { background:var(--health); border-radius:4px; }
+body.board-mode .game-surface.v3-surface.v5-surface .service-forecast { font-size:11px; line-height:13px; text-align:right; color:#e9d8ad; }
+@media(max-width:600px) and (orientation:portrait) {
+ body.board-mode .game-surface.v3-surface.v5-surface .v3-statusband { grid-template-rows:34px 60px; height:97px; min-height:97px; flex-basis:97px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-event { padding:3px 2px; gap:8px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-services.service-meters { gap:10px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-event-detail { font-size:12px; }
+}
