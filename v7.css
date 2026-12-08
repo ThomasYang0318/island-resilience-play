@@ -1,0 +1,79 @@
+/* v7 keeps the printed island board, with one readable face-up card row. */
+:root { --v7-warning:#8b392a; --v7-warning-paper:#f6ded0; --v7-focus:#fff2ac; }
+body.board-mode .game-surface.v3-surface.v5-surface { --hand-scale:1; --rack-card-width:100px; --rack-card-height:139.68px; --rack-height:218px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { display:flex; flex-flow:row nowrap; gap:8px; padding-inline:4px; }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row .v6-hand-slot { flex-shrink:0; }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row .v7-card { transform:scale(var(--hand-scale)); }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-count { color:#dce8df; }
+body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-count small { font-size:14px; white-space:nowrap; }
+.v7-card.has-side-effect { grid-template-rows:22px 20px minmax(0,1fr) 21px 19px; border-color:#b77655; }
+.v7-card > .v7-card-side-effect { grid-row:5; display:block; padding:0 2px; color:var(--v7-warning); background:var(--v7-warning-paper); font-size:14px; font-weight:650; line-height:19px; white-space:nowrap; }
+body.board-mode .game-surface.v3-surface.v5-surface .v5-hand-fan .v7-card.has-side-effect { grid-template-rows:20px 18px minmax(0,1fr) 20px 19px; }
+.v7-card[data-project="overload"] .card-photo img,.v7-card[data-project="requisition"] .card-photo img,.v7-card[data-project="blackout"] .card-photo img,
+body.board-mode .game-surface.v3-surface.v5-surface .v7-card:is([data-project="overload"],[data-project="requisition"],[data-project="blackout"]) .card-photo img { filter:none; }
+.v6-card-detail .v7-card.has-side-effect.v5-card--detail { grid-template-rows:25px 23px minmax(0,1fr) 25px 22px; }
+.v6-card-detail .v7-card > .v7-card-side-effect { font-size:14px; line-height:22px; }
+/* Automatic transitions stay in normal document flow, clear of map targets. */
+.v7-auto-flow { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:4px 10px; border:1px solid #8aaba6; border-radius:8px; background:#173c48; color:#f6f1e4; font-size:14px; line-height:1.4; }
+.v7-auto-flow[hidden] { display:none; }
+.v7-auto-flow :is(p,span,strong) { margin:0; }
+.v7-auto-flow button { flex:0 0 auto; min-width:64px; min-height:36px; margin:0; padding:6px 12px; font-size:14px; line-height:1.25; color:#213e48; background:#f6f1e4; border:1px solid #d4b66c; border-radius:6px; }
+.v7-auto-flow button:focus-visible { outline:3px solid var(--v7-focus); outline-offset:2px; }
+.v7-event-severity { display:block; color:#dce8df; font-size:14px; line-height:1.4; }
+.v7-hand-choice { display:grid; gap:12px; color:#213e48; }
+.v7-hand-choice > p { margin:0; font-size:16px; line-height:1.5; }
+.v7-hand-choice-cards { display:flex; flex-wrap:nowrap; align-items:start; gap:10px; padding:5px 3px 8px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; }
+.v7-hand-choice-cards > * { flex:0 0 auto; scroll-snap-align:center; }
+.v7-hand-choice-cards .v7-card { width:108px; height:150.86px; min-height:0; margin:0; transform:none; cursor:pointer; }
+.v7-hand-choice-cards .v7-card:focus-visible { outline:3px solid #345e6e; outline-offset:2px; }
+.v7-hand-choice-actions { display:flex; flex-flow:row wrap; gap:8px; }
+.v7-hand-choice-actions button { min-height:44px; margin:0; font-size:16px; }
+.modal:has(.v7-hand-choice) { width:min(680px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow-y:auto; }
+/* The purpose and three outcomes are visible before a physical throw. */
+.dice-throw-purpose { margin:6px 0 10px; font-size:16px; font-weight:700; color:#315662; }
+.dice-throw-outcomes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 9px; }
+.dice-throw-outcome { display:flex; flex-direction:column; gap:4px; min-width:0; padding:8px 5px; border:1px solid #b9c7b8; border-radius:7px; background:#e5ece0; line-height:1.4; }
+.dice-throw-outcome strong { font-size:14px; }
+.dice-throw-outcome small { font-size:14px; }
+.dice-throw-outcome.severity-1 { background:#f1e8cc; border-color:#cebb7b; }
+.dice-throw-outcome.severity-2 { background:#f4dfd3; border-color:#d4a58a; }
+.dice-throw-panel .dice-throw-tray { height:190px; }
+.dice-throw-status { min-height:40px; }
+@media (max-width:600px) and (orientation:portrait) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-height:252px; --rack-card-width:96px; --rack-card-height:134.09px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { justify-content:flex-start; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-hand-heading { gap:6px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .play-hand-heading h2 { flex:1; min-width:0; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v6-hand-pager { gap:3px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v6-hand-page { width:36px; min-width:36px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-count small { font-size:13px; }
+ .v7-auto-flow { justify-content:space-between; gap:6px; padding:4px 7px; font-size:14px; }
+ .v7-auto-flow button { min-height:40px; padding:6px 9px; }
+ .v6-card-detail .v7-card.has-side-effect.v5-card--detail { grid-template-rows:21px 20px minmax(0,1fr) 21px 19px; }
+ .v6-card-detail .v7-card > .v7-card-side-effect { line-height:19px; }
+ .dice-throw-panel { padding:14px; }
+ .dice-throw-panel .dice-throw-tray { height:160px; }
+ .dice-throw-outcomes { gap:4px; }
+ .dice-throw-outcome { padding:7px 3px; }
+ body:has(.v3-surface.v5-surface) .toast { bottom:252px; }
+}
+@media (max-height:510px) and (min-width:600px) {
+ .dice-throw-panel { width:min(100%,760px); grid-template-columns:minmax(200px,.85fr) minmax(300px,1.3fr); gap:5px 14px; }
+ .dice-throw-panel :is(h2,.dice-throw-purpose,.dice-throw-outcomes,.dice-throw-instruction,.dice-throw-status,.dice-throw-actions) { grid-column:2; grid-row:auto; }
+ .dice-throw-panel .dice-throw-tray { grid-column:1; grid-row:1/7; align-self:center; height:210px; }
+ .dice-throw-purpose,.dice-throw-outcomes,.dice-throw-instruction,.dice-throw-status { margin:0; }
+ .dice-throw-outcome { padding:5px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+ body.board-mode .game-surface.v3-surface.v5-surface { --rack-height:100%; --rack-card-width:96px; --rack-card-height:134.09px; }
+ body.board-mode .game-surface.v3-surface.v5-surface .v7-hand-row { justify-content:flex-start; }
+ .v7-auto-flow { font-size:14px; padding-block:2px; }
+}
+@media (prefers-reduced-motion:reduce) { .v7-card { transition:none!important; } }
+/* Facility effects sit below the station label; the drop indicator stays clear. */
+body.board-mode .game-surface.v3-surface.v5-surface .map-slot .v7-zone-status {
+ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); z-index:4;
+ display:block; width:max-content; max-width:100px; padding:2px 6px; border:1px solid #b77456; border-radius:4px;
+ background:#f6ded0; color:#793324; font-size:14px; font-weight:700; line-height:18px; white-space:nowrap;
+ text-shadow:none; box-shadow:0 1px 2px #173c4833; pointer-events:none;
+}

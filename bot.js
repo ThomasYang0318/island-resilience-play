@@ -6,7 +6,7 @@
   'use strict';
   if (!E) throw new Error('ISLAND_ENGINE must load before ISLAND_BOT.');
 
-  const VERSION = '1.0.0';
+  const VERSION = '7.0.0';
   const MAX_OFFERS_PER_TURN = 2;
   const KEYS = Object.keys(E.RESOURCES);
   const VALUES = { m: 1, t: 1.2, b: 2 };
@@ -157,40 +157,138 @@
     if(project.id==='build') value += 1/(1+s.holdings[i][r.specialty]);
     return value;
   }
+  function cardTargets(project) {
+    return E.ZONES.filter(zone => project.id === 'build' || zone.allowedProjectIds.includes(project.id));
+  }
+  function cardCost(s, actor, project, zone) {
+    return E.projectCost ? E.projectCost(s,actor,project.id,zone.id) : project.cost;
+  }
+  function cardValue(s, actor, project, zone) {
+    const losses=E.shock(s), forecast=s.metrics.map((value,i)=>value-losses[i]);
+    const safe=forecast.every(value=>value>=2);
+    if(project.id==='build') {
+      if(s.round>=E.totalRounds(s)-1 || (s.buildings||[]).filter(b=>b.actor===actor).length>=2) return -Infinity;
+      return safe ? 0.7+(E.totalRounds(s)-1-s.round)*0.4 : 0.05;
+    }
+    if(project.id==='cooperate') return s.round>=E.totalRounds(s)-1 || s.nextProtection ? -Infinity : (safe ? 3.2 : 0.2);
+    if(!Number.isInteger(project.metric)) return -Infinity;
+    const next=s.metrics.slice();
+    next[project.metric]=Math.min(6,next[project.metric]+project.amount);
+    if(project.id==='requisition') next[2]-=1;
+    const after=next.map((value,i)=>value-losses[i]);
+    // An emergency card must not turn another surviving service into a collapse.
+    if(after.some((value,i)=>value<=0&&forecast[i]>0)) return -Infinity;
+    let score=0;
+    for(let i=0;i<3;i++) {
+      score+=(deficit(forecast[i],1)-deficit(after[i],1))*40;
+      score+=(deficit(forecast[i],2)-deficit(after[i],2))*12;
+      score+=(deficit(forecast[i],3)-deficit(after[i],3))*2;
+      score+=(next[i]-s.metrics[i])*0.65;
+    }
+    const outcome=E.projectOutcome?.(s,actor,project.id,zone.id);
+    if(outcome && !outcome.effective) return -Infinity;
+    if(!outcome && next.every((value,i)=>value===s.metrics[i])) return -Infinity;
+    score+=outcome?.score ?? 1;
+    score-=(Object.values(cardCost(s,actor,project,zone)).reduce((a,b)=>a+b,0))*0.08;
+    if(project.id==='overload' && (s.buildings||[]).some(b=>b.actor===actor&&b.zone===zone.id)) score-=0.4;
+    return score;
+  }
+  function bestCard(s, actor) {
+    const i=indexOf(actor), ownCards=s.hands[i]||[];
+    let best=null;
+    for(const project of E.projects(s).filter(p=>ownCards.includes(p.id))) {
+      for(const zone of cardTargets(project)) {
+        if(E.placementReason(s,actor,project.id,zone.id,s.round)) continue;
+        const score=cardValue(s,actor,project,zone);
+        if(score>0 && (!best||score>best.score)) best={score,action:{type:'project',projectId:project.id,zoneId:zone.id}};
+      }
+    }
+    return best;
+  }
+  function handValue(s, actor, card, hand) {
+    const project=E.projects(s).find(p=>p.id===card);
+    if(!project) return -Infinity;
+    if(project.id==='cooperate' && s.round===E.totalRounds(s)-1) return -100;
+    if(project.id==='build' && (s.round===E.totalRounds(s)-1 || (s.buildings||[]).filter(b=>b.actor===actor).length>=2)) return -100;
+    const own=s.holdings[indexOf(actor)];
+    const costs=cardTargets(project).map(zone=>cardCost(s,actor,project,zone));
+    const shortage=Math.min(...costs.map(cost=>KEYS.reduce((n,key)=>n+Math.max(0,(cost[key]||0)-own[key]),0)));
+    const copies=hand.filter(id=>id===card).length;
+    // Keep broad answers to future crises instead of filling the five slots with duplicates.
+    let value=project.id==='build'?2:project.id==='cooperate'?4:5;
+    if(Number.isInteger(project.metric)) value+=(6-s.metrics[project.metric])*1.5;
+    if(project.id==='requisition') value-=Math.max(0,4-s.metrics[2])*2;
+    value-=Math.max(0,copies-1)*2+shortage*0.7;
+    return value;
+  }
+  function drawChoice(s,actor) {
+    const i=indexOf(actor), incoming=s.drawChoices?.[i], hand=s.hands[i]||[];
+    let replaceIndex=null;
+    if(incoming) {
+      const expanded=[...hand,incoming];
+      const candidateValue=handValue(s,actor,incoming,expanded);
+      let weakest=candidateValue;
+      hand.forEach((id,index)=>{const value=handValue(s,actor,id,expanded);if(value<weakest){weakest=value;replaceIndex=index;}});
+    }
+    return {type:'resolveDraw',replaceIndex};
+  }
+  function evaluateCardTrade(s,actor,offer) {
+    const i=indexOf(actor), own=s.holdings[i];
+    if(own[offer.wantKey]<offer.wantQty) return false;
+    const after={...own,[offer.wantKey]:own[offer.wantKey]-offer.wantQty,[offer.giveKey]:own[offer.giveKey]+offer.giveQty};
+    const clear={...s,pending:null}, projected={...clear,holdings:s.holdings.map((v,j)=>j===i?after:v)};
+    const unlock=(bestCard({...projected,activeRole:i,turnsDone:s.turnsDone.map((done,j)=>j===i?false:done)},actor)?.score||0)
+      -(bestCard({...clear,activeRole:i,turnsDone:s.turnsDone.map((done,j)=>j===i?false:done)},actor)?.score||0);
+    return offer.wantQty<=offer.giveQty*2 && (inventoryValue(after)>=inventoryValue(own)-0.15 || unlock>1);
+  }
+  function cardReply(s,actor) {
+    const offer=s.pending, own=s.holdings[indexOf(actor)];
+    if(evaluateCardTrade(s,actor,offer)) return {type:'accept',offerId:offer.id};
+    if(!offer.countered && E.counter) {
+      // A single explicit counter changes the quantities, not the other party's hidden stock.
+      const giveQty=Math.min(offer.wantQty,own[offer.wantKey],offer.giveQty);
+      const wantQty=offer.giveQty;
+      if(giveQty>0 && (giveQty!==offer.wantQty || wantQty!==offer.giveQty)) {
+        const asReceived={giveKey:offer.giveKey,giveQty:wantQty,wantKey:offer.wantKey,wantQty:giveQty};
+        if(evaluateCardTrade(s,actor,asReceived)) return {type:'counter',offerId:offer.id,
+          give:{key:offer.wantKey,qty:giveQty},want:{key:offer.giveKey,qty:wantQty}};
+      }
+    }
+    return {type:'decline',offerId:offer.id};
+  }
   // Card-game AI receives exactly the same private projection as a human.
-  // It never simulates acceptance using another country's inventory or hand.
+  // It never evaluates a decision using another country's hidden inventory or hand.
   function chooseCards(full, actor, humans) {
     const s=E.viewFor(full,actor), i=indexOf(actor), own=s.holdings[i];
-    if (s.allocationPending?.length) return wait('starting-resources');
+    if(s.allocationPending?.length) return wait('starting-resources');
     if(s.pending) {
-      const o=s.pending;
-      if(o.to!==actor || humans.includes(actor)) return wait('awaiting-other');
-      if(own[o.wantKey]<o.wantQty) return {type:'decline',offerId:o.id};
-      const after={...own,[o.wantKey]:own[o.wantKey]-o.wantQty,[o.giveKey]:own[o.giveKey]+o.giveQty};
-      const projected={...s,pending:null,holdings:s.holdings.map((v,j)=>j===i?after:v)};
-      const clear={...s,pending:null};
-      const unlock=bestAvailable(projected,actor)-bestAvailable(clear,actor);
-      return {type: o.wantQty<=o.giveQty*2 && (inventoryValue(after)>=inventoryValue(own)-0.15 || unlock>1) ? 'accept':'decline',offerId:o.id};
+      if(s.pending.to!==actor || humans.includes(actor)) return wait('awaiting-other');
+      return cardReply(s,actor);
     }
+    if(s.drawPending?.includes(actor)) return drawChoice(s,actor);
+    if(s.drawPending?.length) return wait('awaiting-draw-choice');
     if(E.currentActor(s)!==actor) return wait('not-your-turn');
+    if(!s.prepared && E.prepareRound) return {type:'prepareRound'};
     if(!s.rolled) return {type:'roll'};
-    const choices=E.projects(s).filter(p=>s.hands[i].includes(p.id));
-    let best=null;
-    for(const p of choices) {
-      const zone=E.ZONES.filter(z=>!E.placementReason(s,actor,p.id,z.id,s.round)).sort((a,b)=>zoneValue(s,actor,b,p)-zoneValue(s,actor,a,p))[0];
-      if(zone) { const score=projectValue(s,p)+zoneValue(s,actor,zone,p); if(!best||score>best.score) best={score,action:{type:'project',projectId:p.id,zoneId:zone.id}}; }
-    }
-    if(s.tradeAttempts[i]<1) {
-      for(const p of choices.slice().sort((a,b)=>projectValue(s,b)-projectValue(s,a))) {
-        if(projectValue(s,p)<=(best?.score||0)+0.3) continue;
-        const missing=KEYS.filter(k=>(p.cost[k]||0)>own[k]);
-        if(missing.length!==1) continue;
-        const wantKey=missing[0], wantQty=p.cost[wantKey]-own[wantKey];
-        const giveKey=KEYS.filter(k=>k!==wantKey && own[k]-(p.cost[k]||0)>=wantQty).sort((a,b)=>own[b]-own[a])[0];
-        if(!giveKey) continue;
-        const to=E.ROLES.find(r=>r.id!==actor && r.specialty===wantKey)||E.ROLES.find(r=>r.id!==actor);
-        return {type:'offer',to:to.id,give:{key:giveKey,qty:wantQty},want:{key:wantKey,qty:wantQty}};
+    const best=bestCard(s,actor);
+    if(E.canOffer ? E.canOffer(s,actor) : s.tradeAttempts[i]<1) {
+      let proposal=null;
+      for(const project of E.projects(s).filter(p=>s.hands[i].includes(p.id))) {
+        for(const zone of cardTargets(project)) {
+          const priority=cardValue(s,actor,project,zone);
+          if(!(priority>(best?.score||0)+0.3)) continue;
+          const cost=cardCost(s,actor,project,zone), missing=KEYS.filter(k=>(cost[k]||0)>own[k]);
+          if(missing.length!==1) continue;
+          const wantKey=missing[0],wantQty=cost[wantKey]-own[wantKey];
+          if(wantQty>4) continue;
+          const giveKey=KEYS.filter(k=>k!==wantKey && own[k]-(cost[k]||0)>=wantQty).sort((a,b)=>own[b]-own[a])[0];
+          if(!giveKey) continue;
+          const to=E.ROLES.find(r=>r.id!==actor&&r.specialty===wantKey)||E.ROLES.find(r=>r.id!==actor);
+          if(!proposal || priority>proposal.score) proposal={score:priority,action:{type:'offer',to:to.id,
+            give:{key:giveKey,qty:wantQty},want:{key:wantKey,qty:wantQty}}};
+        }
       }
+      if(proposal) return proposal.action;
     }
     return best ? best.action : {type:'endTurn'};
   }

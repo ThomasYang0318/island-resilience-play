@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title desc">
+  <title id="title">優先徵用</title>
+  <desc id="desc">物資箱被緊急移交；下方兩人的聯繫出現裂隙，表示民生改善伴隨信任代價。</desc>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#244a50"/><stop offset="1" stop-color="#376d70"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h240v180H0z"/>
+  <circle cx="120" cy="77" r="55" fill="#dbe5bd" opacity=".08"/>
+  <g stroke="#183f4b" stroke-width="4" stroke-linejoin="round">
+    <path d="m84 51 36-17 37 17-37 18z" fill="#edd49a"/>
+    <path d="M84 51v46l36 20V69z" fill="#c9a969"/>
+    <path d="M120 69v48l37-20V51z" fill="#e4c381"/>
+    <path d="m107 40 37 18v19l-13 7V64L95 45z" fill="#9c8358" stroke="none"/>
+  </g>
+  <g fill="#d2e1ce" stroke="#193e48" stroke-width="3" stroke-linejoin="round">
+    <path d="m39 92 18-8 25 13 15 1c8 1 7 11 0 12l-14 1 18 9-11 14-29-13-17 2z"/>
+    <path d="m201 92-18-8-25 13-15 1c-8 1-7 11 0 12l14 1-18 9 11 14 29-13 17 2z"/>
+  </g>
+  <g fill="#ed927b">
+    <circle cx="105" cy="143" r="5"/><circle cx="140" cy="143" r="5"/>
+    <path d="M96 158v-5c0-9 18-9 18 0v5zm35 0v-5c0-9 18-9 18 0v5z"/>
+  </g>
+  <path d="m125 135-6 11 6 5-6 12" fill="none" stroke="#ed927b" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

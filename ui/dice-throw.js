@@ -13,22 +13,26 @@
   }
   class DiceThrowController {
     constructor({document:doc=root.document,audio=root.ISLAND_AUDIO}={}) { this.doc=doc;this.audio=audio;this.active=null; }
-    start({round=1,onThrow}) {
+    start({round=1,eventName='本輪危機',severityOptions=[],onThrow}) {
       if(this.active) return this.active.promise;
       const doc=this.doc, gate=new ThrowGate(), prior=doc.activeElement;
       const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
       const overlay=el('div','dice-throw-overlay'), panel=el('section','dice-throw-panel');
       panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','dice-throw-title');
       const title=el('h2','','第 '+round+' 輪 · 輪到你擲骰');title.id='dice-throw-title';
+      const purpose=el('p','dice-throw-purpose',eventName+' · 擲骰決定強度');
+      const outcomes=el('div','dice-throw-outcomes');outcomes.setAttribute('aria-label','骰子結果與影響');
+      const options=[{faces:'1–2',label:'輕微'},{faces:'3–4',label:'一般'},{faces:'5–6',label:'嚴重'}].map((fallback,index)=>({...fallback,...severityOptions[index]}));
+      options.forEach((option,index)=>{ const item=el('div','dice-throw-outcome severity-'+index);item.append(el('strong','',option.faces+' · '+option.label));if(option.effect)item.append(el('small','',option.effect));outcomes.append(item); });
       const instruction=el('p','dice-throw-instruction','按住骰子，拉動後放開');
       const tray=el('div','dice-throw-tray'), shadow=el('span','dice-throw-shadow'), mover=el('div','dice-throw-mover');
       const die=el('button','dice-throw-grip');die.type='button';die.setAttribute('aria-label','拖動後放開骰子，或按 Enter 擲骰');
       const cube=el('span','dice-throw-cube');cube.setAttribute('aria-hidden','true');
       for(let face=1;face<=6;face++){const side=el('span','dice-throw-face dice-side-'+face);for(let i=1;i<=9;i++){const pip=el('i',PIPS[face].includes(i)?'dice-pip':'dice-empty');side.append(pip);}cube.append(side);}
       die.append(cube);mover.append(die);tray.append(shadow,mover);
-      const status=el('p','dice-throw-status','特產 +2、隨機補給 +1，手牌未滿時抽 1 張');status.setAttribute('role','status');
+      const status=el('p','dice-throw-status','危機已公開，輪末依骰出的強度結算。');status.setAttribute('role','status');
       const actions=el('div','dice-throw-actions'),cancel=el('button','secondary','返回'),submit=el('button','primary','擲骰');
-      cancel.type=submit.type='button';actions.append(cancel,submit);panel.append(title,instruction,tray,status,actions);overlay.append(panel);
+      cancel.type=submit.type='button';actions.append(cancel,submit);panel.append(title,purpose,outcomes,instruction,tray,status,actions);overlay.append(panel);
       const active={gate,overlay,panel,die,cube,mover,shadow,status,instruction,submit,cancel,timers:new Map(),animations:[],listeners:[],prior,grip:null,done:false};
       active.promise=new Promise((resolve,reject)=>{active.resolve=resolve;active.reject=reject;});this.active=active;
       const listen=(node,type,fn,opts)=>{node.addEventListener(type,fn,opts);active.listeners.push(()=>node.removeEventListener(type,fn,opts));};
@@ -57,7 +61,8 @@
           [reduce?0:.52,...(reduce?[]:[.74,.9])].forEach((fraction,i)=>this.later(active,()=>this.audio?.play(i===0?'diceImpact':i===1?'diceBounce':'diceSettle'),duration*fraction));
           await this.delay(active,duration);
           if(this.active!==active||active.done)return;
-          status.textContent='骰出 '+face+' 點';die.setAttribute('aria-label','骰出 '+face+' 點');instruction.textContent='補給與本輪事件已確定';
+          const severity=options[Math.floor((face-1)/2)];
+          status.textContent='骰出 '+face+' 點 · '+eventName+'：'+severity.label+(severity.effect?'，'+severity.effect:'');die.setAttribute('aria-label','骰出 '+face+' 點，'+severity.label);instruction.textContent='危機強度已確定，輪末結算';
           await this.delay(active,420);
           this.finish(active,face);
         }catch(error){if(this.active===active&&!active.done)this.finish(active,null,error);}

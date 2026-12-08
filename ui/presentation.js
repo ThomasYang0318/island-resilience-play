@@ -2,7 +2,9 @@
 (function (root) {
   'use strict';
   const ASSET = './assets/cards/';
-  const EFFECTS = { supply:'民生 +2', repair:'通訊 +2', verify:'信任 +2', cooperate:'下輪減傷', build:'補給 +1' };
+  const EFFECTS = { supply:'民生 +2', repair:'通訊 +2', verify:'信任 +2', cooperate:'下輪減傷', build:'行動折扣' };
+  const SVG_CARDS = new Set(['overload','requisition','blackout']);
+  const cardImage = id => ASSET + id + (SVG_CARDS.has(id) ? '.svg' : '.jpg');
   const RESOURCES = { m:'物資', t:'技術', b:'預算' };
   const PROP = { m:'crate', t:'tools', b:'coins' };
   function fanPosition(index, count) {
@@ -14,13 +16,14 @@
     render(project, {holdings, onSelect, index=0, count=1, busy=false, detail=false}={}) {
       const h=this.h, position=fanPosition(index,count);
       const missing=holdings && Object.keys(project.cost).some(k=>holdings[k]<project.cost[k]);
-      const attrs={class:'play-card v5-card v6-card'+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
-      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(missing?'，資源不足，點選查看':'，拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
+      const attrs={class:'play-card v5-card v6-card v7-card'+(project.sideEffectText?' has-side-effect':'')+(detail?' v5-card--detail':'')+(missing?' is-unavailable':''),'data-project':project.id};
+      if(onSelect) Object.assign(attrs,{id:'play-card-'+project.id+'-'+index,type:'button',disabled:busy,'data-hand-index':index,'data-draggable':String(!busy),'aria-label':project.name+'，'+Object.entries(project.cost).map(([key,n])=>RESOURCES[key]+n).join('、')+'，'+(project.shortEffect||EFFECTS[project.id]||project.effect)+(project.sideEffectText?'，代價：'+project.sideEffectText:'')+(missing?'，資源不足，點選查看':'，拖到亮起的位置，或點選查看與出牌'),onclick:()=>onSelect(project.id,index)});
       const card = h(onSelect?'button':'article',attrs,
         h('strong',{class:'card-title'},project.name),
         h('span',{class:'card-cost'},this.costTokens(project.cost,holdings)),
-        h('span',{class:'card-photo'},h('img',{src:ASSET+project.id+'.jpg',alt:'',draggable:false})),
-        h('span',{class:'play-card-effect'},EFFECTS[project.id]||project.shortEffect||project.effect));
+        h('span',{class:'card-photo'},h('img',{src:cardImage(project.id),alt:'',draggable:false})),
+        h('span',{class:'play-card-effect'},project.shortEffect||EFFECTS[project.id]||project.effect),
+        project.sideEffectText&&h('span',{class:'v7-card-side-effect'},project.sideEffectText));
       if(!detail) { card.style.setProperty('--fan-angle',position.angle+'deg'); card.style.setProperty('--fan-drop',position.lift+'px'); card.style.setProperty('--card-order',String(index)); }
       return card;
     }
@@ -38,8 +41,8 @@
     constructor(deps) { this.h=deps.h; this.cardView=new CardView(deps); }
     render({cards=[],projects=[],holdings,heading='你的手牌',deckCount=0,busy=false,onSelect}) {
       const h=this.h;
-      const strip=h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'手牌：用前後按鈕找牌，按住卡牌拖曳；也可以點牌查看'},
-        h('div',{class:'play-cards v5-hand-fan','data-count':cards.length},cards.map((id,index)=>{
+      const strip=h('div',{class:'v5-hand-scroll',tabindex:0,'aria-label':'你的正面手牌，最多五張：橫向滑動或用前後按鈕找牌，按住卡牌拖曳，也可以點牌查看'},
+        h('div',{class:'play-cards v5-hand-fan v7-hand-row','data-count':cards.length},cards.map((id,index)=>{
           const project=projects.find(p=>p.id===id);
           return project&&h('div',{class:'v6-hand-slot'},this.cardView.render(project,{holdings,onSelect,index,count:cards.length,busy}));
         })));
@@ -58,7 +61,7 @@
       });
       return h('section',{class:'play-hand v5-hand','aria-labelledby':'hand-title'},
         h('div',{class:'play-hand-heading'},h('h2',{id:'hand-title'},heading),
-          h('span',{class:'v5-deck','data-deck':'true','aria-label':'牌庫剩餘'+deckCount+'張'},h('img',{src:ASSET+'back.svg',alt:'',draggable:false}),h('small',{},cards.length+' 張 · 牌庫 '+deckCount)),h('span',{class:'v6-hand-pager','aria-label':'切換手牌'},previous,next)),
+          h('span',{class:'v5-deck v7-hand-count','data-deck':'true','aria-label':'手牌'+cards.length+'張，上限5張；牌庫剩餘'+deckCount+'張'},h('small',{},cards.length+' / 5 張 · 牌庫 '+deckCount)),h('span',{class:'v6-hand-pager','aria-label':'切換手牌'},previous,next)),
         strip,
         !cards.length&&h('p',{class:'v5-empty-hand'},'手牌用完了。下輪會補牌，也可以先交換或略過。'));
     }
@@ -78,7 +81,7 @@
           h('div',{class:'setup-actions home-secondary'},secondary)),
         h('div',{class:'v5-home-scene','aria-hidden':true},h('div',{class:'v5-home-board'},board),
           h('div',{class:'v5-home-cards'},['supply','repair','cooperate'].map((id,index)=>h('div',{class:'v5-home-card','data-project':id,'data-cover-index':index},h('strong',{},['配送','維修','合作'][index]),h('img',{src:ASSET+id+'.jpg',alt:'',draggable:false}),h('span',{},EFFECTS[id]))))),
-        h('ol',{class:'v5-home-rules','aria-label':'每輪玩法'},h('li',{},this.piece?.('crate'),h('span',{},h('strong',{},'擲骰補給'),h('small',{},'取得資源與新手牌'))),h('li',{},this.piece?.('pact'),h('span',{},h('strong',{},'交換資源'),h('small',{},'提出雙方同意的條件'))),h('li',{},this.piece?.('harbor'),h('span',{},h('strong',{},'出牌建設'),h('small',{},'每回合選一張策略')))));
+        h('ol',{class:'v5-home-rules','aria-label':'每輪玩法'},h('li',{},this.piece?.('crate'),h('span',{},h('strong',{},'公開危機'),h('small',{},'擲骰決定影響強度'))),h('li',{},this.piece?.('pact'),h('span',{},h('strong',{},'交換資源'),h('small',{},'提出雙方同意的條件'))),h('li',{},this.piece?.('harbor'),h('span',{},h('strong',{},'出牌建設'),h('small',{},'每回合選一張策略')))));
     }
   }
   /* Polling can repaint the game several times. Motion is keyed to confirmed
@@ -102,7 +105,7 @@
       additions.forEach((item,order)=>{
         const key=prefix+':draw:'+item.index+':'+item.project;
         if(this.seen.has(key)) return; this.seen.add(key);
-        this.queue.push({...item,type:'draw',delay:order*120,from:this.rect(this.document.querySelector('[data-deck] img'))});
+        this.queue.push({...item,type:'draw',delay:order*120,from:this.rect(this.document.querySelector('[data-deck]'))});
       });
       placed.filter(p=>p.actor===owner).forEach((placement,order)=>{
         const key=prefix+':play:'+order+':'+placement.project+':'+placement.zone;
@@ -123,7 +126,7 @@
         if(!to||!fallback) return;
         const from=item.from||{left:fallback.left+fallback.width/2-40,top:fallback.top,width:80,height:112};
         const card=document.createElement('div');card.className='v5-moving-card';
-        const image=document.createElement('img'); image.src=ASSET+(item.type==='draw'?'back.svg':item.project+'.jpg');image.alt='';card.append(image);this.layer.append(card);
+        const image=document.createElement('img'); image.src=cardImage(item.project);image.alt='';card.append(image);this.layer.append(card);
         const width=item.type==='draw'?Math.max(64,Math.min(112,to.width)):90,height=width*88/63;
         Object.assign(card.style,{left:from.left+'px',top:from.top+'px',width:width+'px',height:height+'px'});
         if(typeof card.animate!=='function') {card.remove();return;}
@@ -135,5 +138,5 @@
     }
     destroy() { this.reset(null); }
   }
-  root.ISLAND_UI={CardView,HandView,HomeView,MotionController,fanPosition};
+  root.ISLAND_UI={CardView,HandView,HomeView,MotionController,fanPosition,cardImage};
 })(typeof window!=='undefined'?window:globalThis);

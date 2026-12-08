@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title desc">
+  <title id="title">區域停電</title>
+  <desc id="desc">窗燈熄滅的設施和斷開的電源插頭，表示本輪設施優惠暫停；仍可執行維修。</desc>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#163644"/><stop offset="1" stop-color="#294e5b"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h240v180H0z"/>
+  <circle cx="180" cy="35" r="14" fill="#bcd2c8" opacity=".58"/>
+  <path d="M36 146h168" stroke="#83a5aa" stroke-width="3" opacity=".5"/>
+  <g stroke="#a3bdb7" stroke-width="4" stroke-linejoin="round">
+    <path d="M59 91h32V65h56v79H59z" fill="#224b57"/>
+    <path d="M104 66V43h7m-7 9h13" fill="none" stroke-linecap="round"/>
+  </g>
+  <g fill="#122f3c" stroke="#587e85" stroke-width="2">
+    <path d="M103 80h11v12h-11zm20 0h11v12h-11zm-20 23h11v12h-11zm20 0h11v12h-11zM71 104h10v12H71z"/>
+  </g>
+  <path d="M107 128h24v16h-24" fill="#112f3b"/>
+  <g fill="none" stroke="#e9bd71" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M161 141v-9q0-9 10-9h7m-3-9v18h13v-18zm13 5h8m-8 8h8"/>
+    <path d="M210 118h-5v10h5"/>
+  </g>
+  <path d="m196 101 4 6m11-5-3 6" fill="none" stroke="#ed927b" stroke-width="3" stroke-linecap="round"/>
+</svg>

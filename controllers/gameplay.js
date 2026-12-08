@@ -7,6 +7,8 @@
       const E = this.engine, a = action, round = a.round ?? state.round;
       switch (a.type) {
         case 'allocate': return E.allocate(state,actor,a.resources);
+        case 'prepareRound': return E.prepareRound(state,actor,round);
+        case 'resolveDraw': return E.resolveDraw(state,actor,{replaceIndex:a.replaceIndex ?? null},round);
         case 'roll': return E.roll(state,actor,round);
         case 'project': return E.placeProject(state,actor,a.projectId,a.zoneId,round);
         case 'endTurn': return E.endTurn(state,actor,round);
@@ -14,7 +16,7 @@
         case 'offer': return E.offer(state,{...a,from:actor});
         case 'accept': return E.accept(state,a.offerId);
         case 'decline': return E.decline(state,a.offerId,false);
-        case 'counter': return E.offer(E.decline(state,a.offerId,true),{...a,from:actor});
+        case 'counter': return E.counter(state,actor,a.offerId,a);
         default: throw new Error('無法執行此動作。');
       }
     }
@@ -31,13 +33,13 @@
       const giveKey = engine.ROLES.find(r=>r.id===from).specialty;
       this.value = {from,to:engine.ROLES.find(r=>r.id!==from).id,giveKey,giveQty:1,wantKey:giveKey==='b'?'m':'b',wantQty:1};
     }
-    static reason(engine,state,draft) {
+    static reason(engine,state,draft,{counter=false}={}) {
       if (!draft) return '請選擇交換內容。';
       if (draft.giveKey===draft.wantKey) return '請選擇不同種類的資源。';
       if ([draft.giveQty,draft.wantQty].some(q=>!Number.isInteger(q)||q<1||q>4)) return '每方數量需為 1–4。';
       const i=engine.ROLES.findIndex(r=>r.id===draft.from), stock=state.holdings[i];
       if (!stock||stock[draft.giveKey]<draft.giveQty) return '你交出的資源不足，請調整數量。';
-      if (state.cardMode&&state.tradeAttempts[i]>=1) return '本回合已提出交易，請選牌或略過。';
+      if (!counter&&state.cardMode&&state.tradeAttempts[i]>=1) return '本回合已提出交易，請選牌或略過。';
       return '';
     }
   }
@@ -63,15 +65,16 @@
     rollReceipt(before,after,owner) {
       const E=this.engine;
       if (!before||!after||!after.cardMode||before.round!==after.round||before.rolled||!after.rolled) return null;
-      const i=E.ROLES.findIndex(r=>r.id===owner), prior=before.holdings?.[i], next=after.holdings?.[i];
-      if (!prior||!next) return null;
-      return {round:after.round,face:after.dice,event:E.EVENTS[after.event].name,losses:E.shock(after),
-        resources:Object.fromEntries(Object.keys(E.RESOURCES).map(k=>[k,next[k]-prior[k]]).filter(([,v])=>v>0)),
-        drawn:Math.max(0,(after.hands?.[i]?.length||0)-(before.hands?.[i]?.length||0))};
+      return {round:after.round,face:after.dice,event:E.EVENTS[after.event].name,severity:after.severity,losses:E.shock(after),resources:{},drawn:0};
     }
     placementEffect(state,project,zone,actor) {
-      const E=this.engine, owner=zone&&E.ROLES[E.ZONE_OWNERS[zone.id]];
-      const bonus=owner&&owner.id!==actor&&(state.partnerships||[]).includes([actor,owner.id].sort().join(':'));
+      const E=this.engine;
+      if (state.cardMode && E.projectOutcome && zone) {
+        const result=E.projectOutcome(state,actor,project.id,zone.id);
+        return result.effect+' · 有效貢獻 +'+result.score+(result.collaborationBonus?' · 你的協作 +'+result.collaborationBonus:'')+(result.partnerBonus?' · 對方協作 +'+result.partnerBonus:'');
+      }
+      if (state.cardMode) return project.effect+'；選擇位置後顯示實際成本與貢獻。';
+      const owner=zone&&E.ROLES[E.ZONE_OWNERS[zone.id]], bonus=owner&&owner.id!==actor&&(state.partnerships||[]).includes([actor,owner.id].sort().join(':'));
       let effect;
       if(project.id==='build') effect=state.round===E.totalRounds(state)-1 ? '末輪不再產出，本局僅加繁榮' : owner ? '下輪起每輪'+E.RESOURCES[owner.specialty]+' +1' : '下輪起取得落點國家的特產';
       else if(project.id==='cooperate') effect=state.nextProtection ? '下輪保護已安排，重複合作不會疊加' : '下輪各項損失 −1、特產補給 +1';
@@ -82,12 +85,31 @@
       return '你繁榮 +'+(bonus?3:2)+' · '+effect+(bonus?' · 地主繁榮 +1':'');
     }
     diceExplanation(state) {
+      const E=this.engine;
+      if (state.cardMode) {
+        const event=Number.isInteger(state.event)?E.EVENTS[state.event].name:'本輪危機';
+        return state.rolled ? '「'+event+'」擲出 '+state.dice+' 點：'+['輕微','一般','嚴重'][state.severity]+'。補給與抽牌已先完成，骰子只決定危機強度。' : '先領固定補給與補牌，再擲骰決定「'+event+'」強度。點數不是設施編號。';
+      }
       if (!state.rolled) return '每輪先手擲一次，決定額外補給與輪末事件；骰點不是設施編號。';
-      const E=this.engine, key=['m','m','t','t','b','b'][state.dice-1];
+      const key=['m','m','t','t','b','b'][state.dice-1];
       return '骰出 '+state.dice+'：各國'+E.RESOURCES[key]+' +1；輪末事件為「'+E.EVENTS[state.event].name+'」。';
     }
   }
-  const api={GameActionDispatcher,TradeDraft,AllocationDraft,TurnPresenter};
+  /** A countdown advances once; blockers reset its deadline instead of consuming reading time. */
+  class AutoAdvanceCountdown {
+    constructor({duration=3000,now=()=>Date.now()}={}) { this.duration=duration; this.now=now; this.clear(); }
+    clear() { this.key=null; this.deadline=0; this.paused=false; this.consumed=false; }
+    update(key,{blocked=false}={}) {
+      if (!key) { this.clear(); return null; }
+      if (this.key!==key) { this.key=key; this.deadline=this.now()+this.duration; this.paused=false; this.consumed=false; }
+      if (blocked || this.paused) this.deadline=this.now()+this.duration;
+      return this.snapshot();
+    }
+    toggle() { this.paused=!this.paused; this.deadline=this.now()+this.duration; return this.snapshot(); }
+    snapshot() { return this.key ? {key:this.key,paused:this.paused,seconds:Math.max(0,Math.ceil((this.deadline-this.now())/1000)),ready:!this.paused&&!this.consumed&&this.now()>=this.deadline} : null; }
+    consume() { const value=this.snapshot(); if (!value?.ready) return false; this.consumed=true; return true; }
+  }
+  const api={GameActionDispatcher,TradeDraft,AllocationDraft,TurnPresenter,AutoAdvanceCountdown};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.ISLAND_GAMEPLAY=api;
 })(typeof window!=='undefined'?window:globalThis);

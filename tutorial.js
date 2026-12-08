@@ -45,7 +45,7 @@
   }
   function mount({ h, piece, token, onExit, liveRoom = false, returnLabel = '返回選單' }) {
     let state = create(), error = '';
-    const host = h('div', { class: 'game-surface tutorial-surface', 'aria-label': '獨立操作練習' });
+    const host = h('div', { class: 'game-surface tutorial-surface', 'aria-label': '獨立固定情境練習' });
     const button = (text, fn, cls = 'primary', disabled = false, id) => h('button', { type:'button', class:'button ' + cls, onclick:fn, disabled, id }, text);
     const icons = { supply:'ship', repair:'antenna', verify:'search', cooperate:'pact' };
     const names = { supply:'配送', repair:'維修', verify:'查證', cooperate:'合作' };
@@ -122,13 +122,13 @@
     }
     function hand() {
       return h('section',{class:'play-hand','aria-labelledby':'tutorial-hand-title'},
-        h('div',{class:'play-hand-heading'},h('h2',{id:'tutorial-hand-title'},'選一張牌'),h('small',{},'先練習配送')),
+        h('div',{class:'play-hand-heading'},h('h2',{id:'tutorial-hand-title'},'選一張牌'),h('small',{},'固定情境：先練習配送')),
         h('div',{class:'play-cards'},E.PROJECTS.map(pr=>h('button',{
           type:'button',id:'tutorial-'+pr.id,class:'play-card',disabled:pr.id!=='supply',
           'data-project':pr.id,'aria-label':pr.name+'，成本'+Object.entries(pr.cost).map(([k,q])=>q+E.RESOURCES[k]).join('、')+'，'+pr.effect+(pr.id!=='supply'?'，本步不操作':''),
           onclick:()=>act({type:'card'},'tutorial-zone-harbor')
         },h('span',{class:'play-card-identity'},piece(icons[pr.id]),h('strong',{},names[pr.id])),
-        h('span',{class:'play-card-effect'},pr.id==='cooperate'?'下輪衝擊 −1、補給 +1':E.METRICS[pr.metric]+' +2'),
+        h('span',{class:'play-card-effect'},pr.id==='cooperate'?'下輪減災':E.METRICS[pr.metric]+' +2'),
         h('span',{class:'tokenline'},Object.entries(pr.cost).map(([k,q])=>token(k,q)))))));
     }
     function placement() {
@@ -144,12 +144,12 @@
     }
     function summary() {
       const summaries={
-        resources:['ship','配送：2 物資、2 預算','缺的預算，可以向預算組交換。'],
+        resources:['ship','練習配送：2 物資、2 預算','此固定練習使用示範成本；缺的預算，可以向預算組交換。正式局以牌面成本為準。'],
         pending:['pact','等待預算組','教學夥伴會接受；實際遊戲也可能拒絕或改價。'],
-        placed:['ship','配送完成','每輪一張；也能不出牌，保留資源。'],
+        placed:['ship','配送完成','固定練習逐步確認；正式局出牌後會自動交棒。每國每輪最多出一張。'],
         others:['pawn','輪到其他人','技術組修通訊，預算組查證資訊。'],
         settle:['storm','扣除本輪事件損失','民生 6 − 3；通訊 6 − 0；信任 6 − 1。'],
-        done:['pact','完成一輪練習','正式局共三輪，最後三項指標都要至少 2。']
+        done:['pact','完成一輪練習','正式局共六輪：先固定補給與補牌，再擲骰決定已公開危機的強度；三國完成後自動結算，最後三項指標都要至少 2。']
       };
       const [icon,title,detail]=summaries[state.stage];
       return h('section',{class:'tutorial-summary'+(state.stage==='done'?' tutorial-result':'')},piece(icon),h('div',{},h('strong',{},title),h('p',{},detail)),

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title desc">
+  <title id="title">超載供電</title>
+  <desc id="desc">通訊天線旁的閃電與溫度警示，表示緊急恢復通訊並付出設備負荷的代價。</desc>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#183f4b"/><stop offset="1" stop-color="#2f6578"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h240v180H0z"/>
+  <circle cx="117" cy="84" r="57" fill="#8dc5be" opacity=".09"/>
+  <path d="M34 146h172M50 156h140" stroke="#8dc5be" stroke-width="3" opacity=".42"/>
+  <g fill="none" stroke="#c5ddd1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M107 62 84 142h49l-23-80" stroke-width="7"/>
+    <path d="m99 89 20 0m-27 25h34m-29-24 27 24m-7-24-26 24m0 0 39 27m-5-27-39 27" stroke-width="4"/>
+    <path d="M108 61V43" stroke-width="6"/>
+    <path d="M89 40a26 26 0 0 0 0 29m38-29a26 26 0 0 1 0 29M77 29a42 42 0 0 0 0 51m62-51a42 42 0 0 1 0 51" stroke-width="4"/>
+  </g>
+  <circle cx="108" cy="54" r="7" fill="#edc46e"/>
+  <path d="m166 38-29 48h22l-10 40 39-58h-23l13-30z" fill="#edc46e" stroke="#173d49" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M165 139v-13m12 13v-22m12 22v-31" stroke="#ed927b" stroke-width="5" stroke-linecap="round"/>
+  <path d="m154 151 7-7h37" fill="none" stroke="#ed927b" stroke-width="3" stroke-linecap="round"/>
+</svg>
